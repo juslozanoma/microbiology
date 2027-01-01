@@ -342,158 +342,8 @@ button:focus-visible {
   color: #d8e7e2;
 }
 
-/* Muestra de especies */
-.specimen-section {
-  overflow: clip;
-  background:
-    radial-gradient(ellipse at 78% 34%, rgba(153, 190, 178, 0.3), transparent 36%),
-    #e9e7dc;
-  color: #183135;
-}
-
-.specimen-heading {
-  padding-bottom: 1rem;
-}
-
-.specimen-heading h2 {
-  color: #183135;
-}
-
-.specimen-heading p {
-  color: #53686a;
-}
-
-.specimen-section .badge {
-  border-color: rgba(23, 110, 102, 0.35);
-  background: rgba(23, 110, 102, 0.08);
-  color: #176e66;
-}
-
-.specimen-explorer {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  align-items: start;
-  gap: clamp(2rem, 6vw, 5rem);
-}
-
-.specimen-stories {
-  min-width: 0;
-}
-
-.microscope-card {
-  width: min(270px, 100%);
-  height: 330px;
-  margin: 0 auto 2rem;
-  overflow: hidden;
-  border-radius: 1.1rem;
-  background: #dedbce;
-  box-shadow: 0 18px 45px rgba(24, 49, 53, 0.12);
-}
-
-.microscope-card img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  mix-blend-mode: multiply;
-}
-
-.specimen-step {
-  min-height: 68vh;
-  max-width: 460px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 2rem 0;
-}
-
-.specimen-index {
-  color: #44877c;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.15em;
-}
-
-.specimen-step h3 {
-  margin: 0.6rem 0;
-  color: #17383b;
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 700;
-  letter-spacing: -0.06em;
-}
-
-.specimen-step p {
-  max-width: 400px;
-  color: #53686a;
-  font-size: 1.08rem;
-}
-
-.specimen-visual {
-  position: sticky;
-  top: 96px;
-  align-self: start;
-  min-width: 0;
-  text-align: center;
-}
-
-.magnifier-art {
-  position: relative;
-  width: min(100%, 560px);
-  margin: 0 auto;
-  filter: drop-shadow(0 24px 30px rgba(24, 49, 53, 0.16));
-}
-
-.magnifier-illustration {
-  display: block;
-  width: 100%;
-  height: auto;
-  mix-blend-mode: multiply;
-}
-
-.magnifier-window {
-  position: absolute;
-  top: 19.5%;
-  left: 30.8%;
-  width: 38.5%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px rgba(42, 89, 91, 0.68), inset 0 0 18px rgba(8, 32, 37, 0.48);
-}
-
-.magnifier-window::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), transparent 38%, rgba(8, 32, 37, 0.1));
-  content: "";
-  pointer-events: none;
-}
-
-.magnifier-window img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 240ms ease;
-}
-
-.magnifier-window img.changing {
-  opacity: 0.3;
-}
-
-.magnifier-caption {
-  position: relative;
-  z-index: 1;
-  margin-top: -2.6rem;
-  color: #496361;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
 .micro-world-note {
-  background: #071e27;
+  background: linear-gradient(180deg, #0b4450 0%, #082e39 36%, #071e27 78%, #04151c 100%);
   text-align: center;
 }
 
@@ -829,45 +679,6 @@ button:focus-visible {
     padding-top: 68px;
   }
 
-  .specimen-explorer {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .specimen-stories {
-    display: contents;
-  }
-
-  .microscope-card {
-    order: -1;
-    width: 220px;
-    height: 270px;
-  }
-
-  .specimen-visual {
-    position: sticky;
-    top: 70px;
-    z-index: 5;
-    order: 0;
-    padding: 0.35rem 0 0.7rem;
-    background: rgba(233, 231, 220, 0.97);
-  }
-
-  .magnifier-art {
-    width: min(64vw, 290px);
-  }
-
-  .magnifier-caption {
-    margin-top: -1.6rem;
-    font-size: 0.75rem;
-  }
-
-  .specimen-step {
-    min-height: 58vh;
-    order: 1;
-  }
-
   .story-hero-grid {
     min-height: auto;
     grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr);
@@ -932,23 +743,6 @@ button:focus-visible {
 
   .glass-card {
     padding: 1.45rem;
-  }
-
-  .specimen-visual {
-    top: 66px;
-  }
-
-  .magnifier-art {
-    width: min(62vw, 250px);
-  }
-
-  .microscope-card {
-    width: 200px;
-    height: 245px;
-  }
-
-  .specimen-step {
-    min-height: 52vh;
   }
 
   .story-hero-grid {
