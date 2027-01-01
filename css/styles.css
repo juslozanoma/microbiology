@@ -134,7 +134,8 @@ button:focus-visible {
 }
 
 .nav-links a:hover,
-.nav-links a[aria-current="page"]:not(.btn-nav) {
+.nav-links a[aria-current="page"]:not(.btn-nav),
+.nav-links a[aria-current="location"]:not(.btn-nav) {
   color: #fff;
   background: rgba(189, 235, 221, 0.1);
 }
@@ -153,16 +154,17 @@ button:focus-visible {
   transform: translateY(-1px);
 }
 
-.nav-links .btn-nav[aria-current="page"] {
+.nav-links .btn-nav[aria-current="page"],
+.nav-links .btn-nav[aria-current="location"] {
   background: var(--water-button-hover);
 }
 
-.nav-links .nav-about:not([aria-current="page"]) {
+.nav-links .nav-about:not([aria-current="page"]):not([aria-current="location"]) {
   border: 1px solid rgba(189, 235, 221, 0.4);
   background: rgba(189, 235, 221, 0.08);
 }
 
-.nav-links .nav-about:not([aria-current="page"]):hover {
+.nav-links .nav-about:not([aria-current="page"]):not([aria-current="location"]):hover {
   background: rgba(189, 235, 221, 0.18);
 }
 
@@ -294,7 +296,8 @@ body:not(.home-page) .btn-primary:hover {
 }
 
 .hero h1,
-.story-copy h1 {
+.story-copy h1,
+.story-copy h2 {
   font-size: clamp(2.6rem, 6vw, 5.15rem);
   font-weight: 700;
   letter-spacing: -0.07em;
@@ -735,6 +738,14 @@ body:not(.home-page) .btn-primary:hover {
   background: transparent;
 }
 
+.home-desktop-section[id] {
+  scroll-margin-top: 92px;
+}
+
+.home-desktop-pricing {
+  min-height: 0;
+}
+
 .pricing-page + .footer {
   position: relative;
   z-index: 1;
@@ -809,12 +820,12 @@ body:not(.home-page) .btn-primary:hover {
 }
 
 .pricing-dates-label {
-  color: var(--water-button);
+  color: #4ba8b5;
   font-weight: 700;
 }
 
 .pricing-page .eyebrow {
-  color: var(--water-button);
+  color: #4ba8b5;
 }
 
 .pricing-description {
@@ -861,6 +872,39 @@ body:not(.home-page) .btn-primary:hover {
 
 .pricing-audience {
   margin-bottom: 1.4rem;
+}
+
+.pricing-contact {
+  margin-top: 0.8rem;
+}
+
+.pricing-contact-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #d1e2dd;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pricing-contact-number:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.pricing-whatsapp-symbol {
+  width: 1.35rem;
+  height: 1.35rem;
+  color: #25d366;
+}
+
+.pricing-page .pricing-details .btn-primary {
+  background: var(--water-button);
+  color: #fff;
+}
+
+.pricing-page .pricing-details .btn-primary:hover {
+  background: var(--water-button-hover);
 }
 
 /* Pie de página y visor */
@@ -973,20 +1017,8 @@ body:not(.home-page) .btn-primary:hover {
   border-bottom: 12px solid rgba(7, 30, 39, 0.97);
 }
 
-.fact-bubble-close {
-  position: absolute;
-  top: 0.45rem;
-  right: 0.6rem;
-  border: 0;
-  background: transparent;
-  color: var(--muted-light);
-  cursor: pointer;
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
 .fact-bubble-message {
-  margin: 0 1.25rem 0.75rem 0;
+  margin: 0 0 0.75rem;
   color: #e4f0ec;
   font-size: 0.88rem;
   line-height: 1.45;
@@ -998,12 +1030,6 @@ body:not(.home-page) .btn-primary:hover {
   color: #e4f0ec;
 }
 
-.fact-bubble-ending {
-  display: inline-block;
-  margin-left: 0.2rem;
-  white-space: nowrap;
-}
-
 .fact-bubble-hint {
   margin: 0;
   color: var(--muted-light);
@@ -1011,45 +1037,42 @@ body:not(.home-page) .btn-primary:hover {
   line-height: 1.35;
 }
 
-.fact-bubble-preference {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.2rem;
-  color: #d1e2dd;
-  font-size: clamp(0.56rem, 2.5vw, 0.64rem);
-  cursor: pointer;
-  vertical-align: baseline;
+.fact-bubble-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
 }
 
-.fact-bubble-preference span {
-  padding: 0.2rem 0.3rem;
+.fact-bubble-actions button {
+  flex: 0 0 auto;
+  min-height: 1.9rem;
+  padding: 0.35rem 0.5rem;
   border: 1px solid rgba(156, 235, 217, 0.35);
-  border-radius: 0.65rem;
+  border-radius: 0.6rem;
   background: rgba(156, 235, 217, 0.08);
+  color: #d1e2dd;
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.1;
   white-space: nowrap;
+  cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.fact-bubble-preference input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.fact-bubble-preference input:checked + span {
-  border-color: var(--aqua-glow);
+.fact-bubble-hide:hover {
   background: rgba(156, 235, 217, 0.24);
   color: #fff;
 }
 
-.fact-bubble-preference input:focus-visible + span {
-  outline: 2px solid var(--aqua-glow);
-  outline-offset: 2px;
+.fact-bubble-actions .fact-bubble-close {
+  border-color: transparent;
+  background: var(--water-button);
+  color: #fff;
+}
+
+.fact-bubble-actions .fact-bubble-close:hover {
+  background: var(--water-button-hover);
 }
 
 #underwater-bg {
@@ -1111,6 +1134,10 @@ body.tardigrade-dragging {
 }
 
 @media (max-width: 820px) {
+  .home-desktop-section {
+    display: none;
+  }
+
   .pricing-page {
     min-height: 0;
   }

@@ -44,6 +44,51 @@ if (brandLogo && brandEFlyer) {
   }
 }
 
+const homeDesktopMedia = window.matchMedia('(min-width: 821px)');
+const homeSectionLinks = document.querySelectorAll('.home-page a[data-desktop-href]');
+const homeProfileSection = document.getElementById('sobre-el-profe');
+const homePricesSection = document.getElementById('precios');
+const homeAboutNavLink = document.querySelector('.home-page .navbar .nav-about');
+const homePricesNavLink = document.querySelector('.home-page .navbar .btn-nav');
+
+if (homeSectionLinks.length && homeProfileSection && homePricesSection) {
+  function updateActiveHomeNavLink() {
+    if (!homeDesktopMedia.matches) {
+      if (homeAboutNavLink) homeAboutNavLink.removeAttribute('aria-current');
+      if (homePricesNavLink) homePricesNavLink.removeAttribute('aria-current');
+      return;
+    }
+
+    const highlightY = window.innerHeight * 0.42;
+    const profileBounds = homeProfileSection.getBoundingClientRect();
+    const pricesBounds = homePricesSection.getBoundingClientRect();
+    const activeLink = profileBounds.top <= highlightY && profileBounds.bottom > highlightY
+      ? homeAboutNavLink
+      : pricesBounds.top <= highlightY && pricesBounds.bottom > highlightY
+        ? homePricesNavLink
+        : null;
+
+    if (homeAboutNavLink) homeAboutNavLink.removeAttribute('aria-current');
+    if (homePricesNavLink) homePricesNavLink.removeAttribute('aria-current');
+    if (activeLink) activeLink.setAttribute('aria-current', 'location');
+  }
+
+  function updateHomeSectionLinks() {
+    homeSectionLinks.forEach((link) => {
+      const href = homeDesktopMedia.matches
+        ? link.dataset.desktopHref
+        : link.dataset.mobileHref;
+      if (href) link.setAttribute('href', href);
+    });
+    updateActiveHomeNavLink();
+  }
+
+  updateHomeSectionLinks();
+  homeDesktopMedia.addEventListener('change', updateHomeSectionLinks);
+  window.addEventListener('scroll', updateActiveHomeNavLink, { passive: true });
+  window.addEventListener('resize', updateActiveHomeNavLink, { passive: true });
+}
+
 const revealElements = document.querySelectorAll('.reveal');
 
 if ('IntersectionObserver' in window) {

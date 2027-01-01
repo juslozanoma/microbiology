@@ -31,8 +31,18 @@
       />
     </a>
     <nav class="nav-links" aria-label="Navegación principal">
-      <a class="nav-about" href="sobre-mi.html">Sobre el profe</a>
-      <a class="btn-nav" href="precios.html">Precios</a>
+      <a
+        class="nav-about"
+        href="sobre-mi.html"
+        data-desktop-href="#sobre-el-profe"
+        data-mobile-href="sobre-mi.html"
+      >Sobre el profe</a>
+      <a
+        class="btn-nav"
+        href="precios.html"
+        data-desktop-href="#precios"
+        data-mobile-href="precios.html"
+      >Precios</a>
     </nav>
   </header>
   <img
@@ -100,7 +110,186 @@
           Cada muestra revela un pequeño ecosistema. Con paciencia y una mirada
           atenta, lo cotidiano se convierte en una expedición científica.
         </p>
-        <a class="btn-primary micro-world-link" href="sobre-mi.html">Conocer más sobre el profe</a>
+        <a
+          class="btn-primary micro-world-link"
+          href="sobre-mi.html"
+          data-desktop-href="#sobre-el-profe"
+          data-mobile-href="sobre-mi.html"
+        >Conocer más sobre el profe</a>
+      </div>
+    </section>
+
+    <section class="home-desktop-section" id="sobre-el-profe" aria-labelledby="home-profile-title">
+      <section class="story-hero">
+        <div class="section-container story-hero-grid">
+          <div class="story-copy">
+            <span class="badge">Ciencia · territorio · divulgación</span>
+            <h2 id="home-profile-title">Una trayectoria guiada por la curiosidad</h2>
+            <p>
+              Hola, mi nombre es Sebastián Lozano. Soy divulgador científico
+              desde hace más de 12 años. Tengo 32 años y actualmente curso los
+              últimos semestres de Biología en la Universidad Nacional de
+              Colombia, mientras adelanto una doble titulación con Geología.
+              También soy fotógrafo de naturaleza y me apasiona la astronomía.
+            </p>
+          </div>
+          <figure class="story-portrait">
+            <img src="images/WhatsApp Image 2023-05-18 at 10.56.24 AM.jpeg" alt="Selvas amazónicas del Guaviare" loading="lazy" />
+            <figcaption>Selvas amazónicas del Guaviare</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="astronomia" class="astronomy-section">
+        <canvas class="astronomy-stars" aria-hidden="true"></canvas>
+        <span class="shooting-star" aria-hidden="true"></span>
+        <div class="section-container astronomy-layout">
+          <div class="astronomy-gallery">
+            <figure class="astronomy-photo astronomy-photo-landscape">
+              <img src="images/20231110_090757.jpg" alt="Sebastián en el desierto de la Tatacoa" loading="lazy" />
+              <figcaption>Una visita al desierto de la Tatacoa</figcaption>
+            </figure>
+          </div>
+          <div class="astronomy-copy">
+            <span class="eyebrow">Cielos de la Tatacoa</span>
+            <h2>Una mirada al universo</h2>
+            <p>
+              Fui director del Observatorio Astronómico de la Tatacoa. Bajo sus
+              cielos descubrí en la observación astronómica otra forma de acercar
+              la ciencia y compartir el asombro por el universo.
+            </p>
+            <p>
+              Actualmente también me dedico a la divulgación de la astronomía.
+              Conoce más en
+              <a href="https://cumulobogota.com" target="_blank" rel="noopener noreferrer">cumulobogota.com</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="fotografia" class="gallery-section">
+        <div class="section-container">
+          <div class="section-header">
+            <span class="eyebrow">Registro de campo</span>
+            <h2>Fotografía de naturaleza</h2>
+            <p>Aves, paisajes, agua y vida silvestre observados durante mis recorridos.</p>
+          </div>
+          <div class="gallery-grid">
+            <div class="gallery-column">
+              <figure class="gallery-item">
+                <img src="fotos/insget.net_1790384084940.webp" alt="Pericos en vuelo" loading="lazy" />
+                <figcaption>Pericos en vuelo</figcaption>
+              </figure>
+              <figure class="gallery-item gallery-portrait">
+                <img src="fotos/PSX_20220822_193513.jpg" alt="La Vía Láctea sobre el paisaje nocturno de la Tatacoa" loading="lazy" />
+                <figcaption>La Vía Láctea desde la Tatacoa</figcaption>
+              </figure>
+            </div>
+            <div class="gallery-column">
+              <figure class="gallery-item gallery-portrait">
+                <img src="fotos/insget.net_1790384109050.webp" alt="Atardecer naranja sobre las montañas" loading="lazy" />
+                <figcaption>Atardecer en la montaña</figcaption>
+              </figure>
+              <figure class="gallery-item">
+                <img src="fotos/insget.net_1790384205074.jpg" alt="Relámpago sobre las montañas durante una tormenta" loading="lazy" />
+                <figcaption>Tormenta sobre las montañas</figcaption>
+              </figure>
+            </div>
+            <div class="gallery-column">
+              <figure class="gallery-item gallery-landscape">
+                <img src="fotos/insget.net_1790384125034.webp" alt="Arcoíris de colores en el cielo" loading="lazy" />
+                <figcaption>Color y luz en el cielo</figcaption>
+              </figure>
+              <figure class="gallery-item gallery-portrait">
+                <img src="fotos/insget.net_1790384155666.jpg" alt="Cascada entre la vegetación del bosque" loading="lazy" />
+                <figcaption>Cascada en el bosque</figcaption>
+              </figure>
+            </div>
+            <div class="gallery-column">
+              <figure class="gallery-item gallery-portrait">
+                <img src="fotos/insget.net_1790391168251.jpg" alt="Mono tití entre las ramas" loading="lazy" />
+                <figcaption>Mono tití en su hábitat</figcaption>
+              </figure>
+              <figure class="gallery-item">
+                <img src="fotos/insget.net_1790384188258.jpg" alt="Águila pescadora volando sobre el agua" loading="lazy" />
+                <figcaption>Águila pescadora</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="instagram-profile">
+            <span>También comparto mis recorridos en Instagram:</span>
+            <a href="https://www.instagram.com/sebasloz06/" target="_blank" rel="noopener noreferrer">@sebasloz06</a>
+          </div>
+          <div class="profile-course-link">
+            <a
+              class="btn-primary"
+              href="precios.html"
+              data-desktop-href="#precios"
+              data-mobile-href="precios.html"
+            >Conocer el curso</a>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="pricing-page home-desktop-section home-desktop-pricing" id="precios">
+      <div class="section-container pricing-container">
+        <div class="section-header">
+          <span class="badge">Información del curso</span>
+          <h2>Un universo en una gota de agua</h2>
+          <p class="pricing-tagline">
+            <span>Una aventura microscópica en busca de</span>
+            <span>la vida que habita en el agua</span>
+          </p>
+        </div>
+        <article class="pricing-card">
+          <div class="pricing-card-heading">
+            <span class="eyebrow">Exploración guiada de agua dulce</span>
+            <h2>Dos días · un fin de semana</h2>
+            <p class="pricing-description">
+              Cada día inicia con una breve charla introductoria, luego un
+              muestreo de agua dulce y la observación con diferentes tipos de
+              microscopios básicos. Tiempo total del curso: 8 horas.
+            </p>
+            <p class="pricing-dates">
+              <span class="pricing-dates-label">Próximas fechas:</span><br />
+              30 y 31 de enero de 2027<br />
+              6 y 7 de febrero de 2027
+            </p>
+            <p class="pricing-amount">$200.000 <span>COP</span></p>
+            <p class="pricing-note">Inversión por persona</p>
+          </div>
+          <div class="pricing-details">
+            <h3>¿Qué incluye?</h3>
+            <ul class="pricing-list">
+              <li>Charla introductoria sobre microorganismos de agua dulce.</li>
+              <li>Práctica de observación con microscopios y muestras reales.</li>
+              <li>Guía impresa para identificar los organismos más comunes.</li>
+              <li>Asesoría breve para elegir un microscopio básico.</li>
+              <li>Invitación a una charla grupal adicional sobre microorganismos.</li>
+              <li>Descuentos en próximos cursos.</li>
+              <li>Una impresión 3D de nuestro amigo el tardígrado.</li>
+            </ul>
+            <p class="pricing-audience">
+              Recomendado para niños mayores de 8 años y personas curiosas de todas las edades.
+            </p>
+            <a
+              class="btn-primary btn-large"
+              href="https://wa.me/573175557122?text=Hola%20Sebasti%C3%A1n,%20quiero%20informaci%C3%B3n%20sobre%20el%20curso%20de%20microscop%C3%ADa"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Consultar por WhatsApp</a>
+            <p class="pricing-contact">
+              <a class="pricing-contact-number" href="https://wa.me/573175557122" target="_blank" rel="noopener noreferrer">
+                <svg class="pricing-whatsapp-symbol" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3.5a8.4 8.4 0 0 0-7.2 12.7l-1 4.3 4.4-1.1A8.4 8.4 0 1 0 12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                  <path d="m8.2 7.8-.6.4c-.5.4-.7 1.1-.4 1.7a9.5 9.5 0 0 0 4.9 4.9c.6.3 1.3.1 1.7-.4l.4-.6-2-.9-1 1a7.3 7.3 0 0 1-3.1-3.1l1-1-.9-2Z" fill="currentColor" />
+                </svg>
+                +57 317 555 7122
+              </a>
+            </p>
+          </div>
+        </article>
       </div>
     </section>
   </main>
@@ -110,18 +299,14 @@
   </footer>
 
   <aside class="tardigrade-fact-bubble" id="tardigrade-fact-bubble" role="status" aria-live="polite" aria-atomic="true" hidden>
-    <button class="fact-bubble-close" id="tardigrade-fact-close" type="button" aria-label="Cerrar">&times;</button>
     <div class="fact-bubble-message">
       <p class="fact-bubble-copy" id="tardigrade-fact-copy"></p>
-      <span class="fact-bubble-ending">
-        <span id="tardigrade-fact-ending"></span>
-        <label class="fact-bubble-preference">
-          <input type="checkbox" id="tardigrade-fact-dismiss" />
-          <span>Ocultar</span>
-        </label>
-      </span>
     </div>
-    <p class="fact-bubble-hint">Si quieres aprender más puedes darme otro toque.</p>
+    <p class="fact-bubble-hint">Si quieres aprender más puedes darme un toque en cualquier momento en tu navegación por la página.</p>
+    <div class="fact-bubble-actions">
+      <button class="fact-bubble-hide" id="tardigrade-fact-hide" type="button">Ocultar a Tardi</button>
+      <button class="fact-bubble-close" id="tardigrade-fact-close" type="button">Cerrar mensaje</button>
+    </div>
   </aside>
   <button
     class="tardigrade-hidden-icon"
@@ -132,6 +317,10 @@
   >
     <img src="images/tardi.svg" alt="" aria-hidden="true" />
   </button>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotografía ampliada" aria-hidden="true">
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Cerrar">&times;</button>
+    <img src="" alt="" id="lightbox-img" />
+  </div>
 
   <script type="module" src="js/underwater-bg.js"></script>
   <script type="module" src="js/tardigrade-guide.js"></script>

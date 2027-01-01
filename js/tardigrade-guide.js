@@ -950,8 +950,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   ];
   const factBubble = document.getElementById('tardigrade-fact-bubble');
   const factCopy = document.getElementById('tardigrade-fact-copy');
-  const factEnding = document.getElementById('tardigrade-fact-ending');
-  const factDismiss = document.getElementById('tardigrade-fact-dismiss');
+  const factHide = document.getElementById('tardigrade-fact-hide');
   const factClose = document.getElementById('tardigrade-fact-close');
   const hiddenTardigradeIcon = document.getElementById('tardigrade-hidden-icon');
   let currentFactIndex = 0;
@@ -959,7 +958,6 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   function renderTardigradeFact() {
     factCopy.textContent = tardigradeFacts[currentFactIndex].copy;
-    if (factEnding) factEnding.textContent = '';
   }
 
   function updateFactBubblePosition() {
@@ -1010,12 +1008,11 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     if (
       !factBubble ||
       !factCopy ||
-      !factDismiss ||
+      !factHide ||
       !factClose ||
       !factBubble.hidden
     ) return;
 
-    factDismiss.checked = false;
     renderTardigradeFact();
     factBubble.hidden = false;
     updateFactBubblePosition();
@@ -1025,21 +1022,21 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     if (
       !factBubble ||
       !factCopy ||
-      !factEnding ||
-      !factDismiss ||
+      !factHide ||
       !factBubble.hidden
     ) return;
 
-    factDismiss.checked = false;
-    factCopy.textContent = 'Hola, soy Tardi, el tardígrado, aunque algunos me llaman oso de agua por mi forma de caminar. Estaré aquí acompañándote, pero puedes moverme cuando quieras. Si me das un toque, te contaré datos';
-    factEnding.textContent = 'interesantes.';
+    factCopy.textContent = 'Hola, soy Tardi, el tardígrado, aunque algunos me llaman oso de agua por mi forma de caminar. Estaré aquí acompañándote, pero puedes moverme cuando quieras. Si me das un toque, te contaré datos interesantes.';
     welcomeBubbleOpen = true;
     factBubble.hidden = false;
     updateFactBubblePosition();
   }
 
   function closeFactBubble() {
-    if (!factBubble || factBubble.hidden || !factDismiss) return;
+    if (!factBubble || factBubble.hidden) return;
+    if (!welcomeBubbleOpen) {
+      currentFactIndex = (currentFactIndex + 1) % tardigradeFacts.length;
+    }
     factBubble.hidden = true;
     welcomeBubbleOpen = false;
   }
@@ -1052,23 +1049,33 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   }
 
   function handleTardigradeTap() {
+    if (mobileViewport.matches && arrivalComplete) {
+      mobileSwimTimer = 0;
+    }
     if (factBubble && !factBubble.hidden) {
-      if (!welcomeBubbleOpen) {
-        currentFactIndex = (currentFactIndex + 1) % tardigradeFacts.length;
-      }
-      welcomeBubbleOpen = false;
-      renderTardigradeFact();
-      updateFactBubblePosition();
+      closeFactBubble();
       return;
     }
     openFactBubble();
   }
 
-  if (factBubble && factClose && factDismiss) {
+  if (factBubble) {
+    document.addEventListener('click', (event) => {
+      if (factBubble.hidden) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.closest('#tardigrade-fact-hide, #tardigrade-fact-close')) return;
+
+      closeFactBubble();
+      if (!target || !factBubble.contains(target)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
+  if (factBubble && factClose && factHide) {
     factClose.addEventListener('click', closeFactBubble);
-    factDismiss.addEventListener('change', () => {
-      if (factDismiss.checked) hideTardigrade();
-    });
+    factHide.addEventListener('click', hideTardigrade);
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeFactBubble();
     });
@@ -1107,6 +1114,10 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
     if (fittedModel && !footerMode) {
       const playBounds = getWorldViewportBounds(projectedModelRadius() + 0.08);
+      const pointerTargetX = playBounds.minX + (smoothPointer.x + 1) / 2 *
+        (playBounds.maxX - playBounds.minX);
+      const pointerTargetY = playBounds.minY + (smoothPointer.y + 1) / 2 *
+        (playBounds.maxY - playBounds.minY);
       const wasX = tardigrade.position.x;
       const wasY = tardigrade.position.y;
       if (welcomeArrival && !arrivalComplete) {
@@ -1116,14 +1127,24 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           0,
           1
         );
+        const justArrived = arrivalProgress > 0 && arrivalVisibleAt === null;
         tardigrade.visible = arrivalProgress > 0 && !tardigradeHidden;
-        if (arrivalProgress > 0 && arrivalVisibleAt === null) {
+        if (justArrived) {
           arrivalVisibleAt = now;
         }
         const easedProgress = arrivalProgress * arrivalProgress *
           (3 - 2 * arrivalProgress);
-        tardigrade.position.x = 0;
-        tardigrade.position.y = THREE.MathUtils.lerp(arrivalStartY, 0, easedProgress);
+        if (mobileViewport.matches) {
+          tardigrade.position.x = 0;
+          tardigrade.position.y = THREE.MathUtils.lerp(arrivalStartY, 0, easedProgress);
+        } else {
+          tardigrade.position.x = THREE.MathUtils.lerp(0, pointerTargetX, easedProgress);
+          tardigrade.position.y = THREE.MathUtils.lerp(
+            arrivalStartY,
+            pointerTargetY,
+            easedProgress
+          );
+        }
         if (
           !welcomeBubbleShown &&
           arrivalVisibleAt !== null &&
@@ -1140,8 +1161,8 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       } else {
         tardigrade.visible = !tardigradeHidden;
       }
-      if (arrivalComplete && mobileViewport.matches) {
-        if (!touchDragging) {
+      if (mobileViewport.matches) {
+        if (arrivalComplete && !touchDragging) {
           tardigrade.position.x += mobileVelocity.x * delta;
           tardigrade.position.y += mobileVelocity.y * delta;
           if (tardigrade.position.x < playBounds.minX) {
@@ -1192,10 +1213,10 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
         }
       } else {
         const desiredX = dragPointerId === null
-          ? playBounds.minX + (smoothPointer.x + 1) / 2 * (playBounds.maxX - playBounds.minX)
+          ? pointerTargetX
           : tardigrade.position.x;
         const desiredY = dragPointerId === null
-          ? playBounds.minY + (smoothPointer.y + 1) / 2 * (playBounds.maxY - playBounds.minY)
+          ? pointerTargetY
           : tardigrade.position.y;
         targetPosition.set(desiredX, desiredY, 0);
         tardigrade.position.lerp(

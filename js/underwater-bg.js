@@ -218,6 +218,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
   // Interacción suave con mouse y scroll
   const targetMouse = new THREE.Vector2(0.5, 0.5);
+  const pricingSection = document.querySelector('.home-desktop-pricing');
+  const desktopPricingMedia = window.matchMedia('(min-width: 821px)');
+  let pricingDepthActive = false;
   let targetScroll = 0;
 
   window.addEventListener('pointermove', (e) => {
@@ -226,6 +229,23 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   }, { passive: true });
 
   const updateScroll = () => {
+    if (pricingSection && desktopPricingMedia.matches) {
+      const sectionBounds = pricingSection.getBoundingClientRect();
+      const activationOffset = 92;
+      if (sectionBounds.top <= activationOffset && sectionBounds.bottom > activationOffset) {
+        if (!pricingDepthActive) uniforms.uScroll.value = 0;
+        pricingDepthActive = true;
+        const sectionTop = window.scrollY + sectionBounds.top;
+        targetScroll = THREE.MathUtils.clamp(
+          (window.scrollY - (sectionTop - activationOffset)) /
+            Math.max(pricingSection.offsetHeight, 1),
+          0,
+          1
+        );
+        return;
+      }
+    }
+    pricingDepthActive = false;
     const maxScroll = Math.max(
       document.documentElement.scrollHeight - window.innerHeight,
       1
@@ -233,6 +253,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     targetScroll = window.scrollY / maxScroll;
   };
   window.addEventListener('scroll', updateScroll, { passive: true });
+  desktopPricingMedia.addEventListener('change', updateScroll);
   updateScroll();
 
   window.addEventListener('resize', () => {
@@ -244,6 +265,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     particleMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 1.5);
     particleCamera.aspect = w / h;
     particleCamera.updateProjectionMatrix();
+    updateScroll();
   });
 
   // Bucle principal
