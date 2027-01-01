@@ -4,18 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Explora los microorganismos de agua dulce y descubre la vida que habita en una gota." />
-  <title>Mundos Invisibles | Microorganismos de agua dulce</title>
+  <title>Euplotes | Microorganismos de agua dulce</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body class="home-page">
   <canvas id="underwater-bg" aria-hidden="true"></canvas>
-  <canvas id="tardigrade-guide" aria-hidden="true"></canvas>
+  <canvas id="tardigrade-guide" data-model="images/3.glb" aria-hidden="true"></canvas>
 
   <header class="navbar">
-    <a class="nav-brand" href="index.html">Mundos <span>Invisibles</span></a>
+    <a class="nav-brand" href="index.html">Euplotes</a>
     <nav class="nav-links" aria-label="Navegación principal">
       <a href="index.html" aria-current="page">Microorganismos</a>
       <a href="sobre-mi.html">Sobre mí</a>
@@ -34,7 +41,7 @@
             movimientos y seres extraordinarios. Ven a descubrirlo.
           </p>
           <div class="hero-actions">
-            <a href="#exploracion" class="btn-primary">Explorar una gota</a>
+            <a href="#jornadas" class="btn-primary">Explorar una gota</a>
             <a href="#jornadas" class="btn-secondary">Conocer la experiencia</a>
           </div>
         </div>
@@ -96,7 +103,7 @@
   </main>
 
   <footer class="footer">
-    <p>Mundos Invisibles · Exploración de microorganismos de agua dulce</p>
+    <p>Euplotes · Exploración de microorganismos de agua dulce</p>
   </footer>
 
   <script type="module" src="js/underwater-bg.js"></script>

@@ -71,10 +71,6 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.nav-brand span {
-  color: var(--aqua-glow);
-}
-
 .nav-links {
   display: flex;
   align-items: center;
@@ -184,6 +180,18 @@ button:focus-visible {
   border-color: rgba(233, 247, 242, 0.72);
   background: rgba(238, 250, 247, 0.13);
   transform: translateY(-2px);
+}
+
+body:not(.home-page) .btn-primary,
+body:not(.home-page) .nav-links .btn-nav {
+  background: #0b4450;
+  color: #fff;
+}
+
+body:not(.home-page) .btn-primary:hover,
+body:not(.home-page) .nav-links .btn-nav:hover {
+  background: #0e5968;
+  color: #fff;
 }
 
 .btn-large {
@@ -343,7 +351,7 @@ button:focus-visible {
 }
 
 .micro-world-note {
-  background: linear-gradient(180deg, #0b4450 0%, #082e39 36%, #071e27 78%, #04151c 100%);
+  background: #000;
   text-align: center;
 }
 
@@ -583,7 +591,7 @@ button:focus-visible {
 /* Pie de página y visor */
 .footer {
   padding: 1.4rem 5%;
-  background: #04151c;
+  background: #000;
   color: #aabeb8;
   font-size: 0.85rem;
   text-align: center;
@@ -641,8 +649,18 @@ button:focus-visible {
   pointer-events: none;
 }
 
+body.tardigrade-hover {
+  cursor: grab;
+}
+
+body.tardigrade-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
 .no-water-webgl #underwater-bg,
-.no-tardigrade-webgl #tardigrade-guide {
+.no-tardigrade-webgl #tardigrade-guide,
+.no-tardigrade-model #tardigrade-guide {
   display: none;
 }
 
