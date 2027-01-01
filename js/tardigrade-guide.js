@@ -27,8 +27,12 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   }
 
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.5);
+  const canvasBounds = () => canvas.getBoundingClientRect();
+  const mobileViewport = window.matchMedia('(max-width: 700px), (pointer: coarse)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const initialBounds = canvasBounds();
   renderer.setPixelRatio(pixelRatio());
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(initialBounds.width, initialBounds.height);
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -37,7 +41,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(
     38,
-    window.innerWidth / window.innerHeight,
+    initialBounds.width / initialBounds.height,
     0.1,
     50
   );
@@ -114,7 +118,17 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const loader = new GLTFLoader();
 
   function targetLength() {
-    return window.innerWidth <= 700 ? 0.88 : 1.48;
+    if (!mobileViewport.matches) return 1.48;
+
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    const halfWidth = halfHeight * camera.aspect;
+    const radiusPerUnit = Math.hypot(
+      originalDimensions.x,
+      originalDimensions.y,
+      originalDimensions.z
+    ) / (2 * originalDimensions.x);
+    const fitLimit = Math.min(halfWidth, halfHeight) / (radiusPerUnit + 0.08);
+    return Math.min(1.14, fitLimit);
   }
 
   function fitModel(gltf) {
@@ -225,10 +239,23 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     targetScroll = window.scrollY / maximum;
   }
 
+  function setPointerFromClient(clientX, clientY) {
+    const bounds = canvasBounds();
+    pointer.x = THREE.MathUtils.clamp(
+      ((clientX - bounds.left) / Math.max(bounds.width, 1)) * 2 - 1,
+      -1,
+      1
+    );
+    pointer.y = THREE.MathUtils.clamp(
+      1 - ((clientY - bounds.top) / Math.max(bounds.height, 1)) * 2,
+      -1,
+      1
+    );
+  }
+
   window.addEventListener('scroll', updateScroll, { passive: true });
   window.addEventListener('pointermove', (event) => {
-    pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    setPointerFromClient(event.clientX, event.clientY);
 
     if (dragPointerId === event.pointerId) {
       const deltaX = event.clientX - dragLastX;
@@ -260,6 +287,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   }, { passive: true });
 
   window.addEventListener('pointerdown', (event) => {
+    setPointerFromClient(event.clientX, event.clientY);
+    if (event.pointerType === 'touch') return;
+
     const target = event.target instanceof Element ? event.target : null;
     if (event.button !== 0 || (target && target.closest(
       'a, button, input, textarea, select, main h1, main h2, main h3, main p, main li'
@@ -290,14 +320,20 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   window.addEventListener('pointercancel', endModelDrag);
 
   function resize() {
+    const bounds = canvasBounds();
+    const width = Math.max(bounds.width, 1);
+    const height = Math.max(bounds.height, 1);
     renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
+    renderer.setSize(width, height);
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
     updateModelScale();
     updateScroll();
   }
   window.addEventListener('resize', resize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resize);
+  }
   updateScroll();
 
   function angleDifference(from, to) {
@@ -317,21 +353,26 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     if (x < 0) quaternion.multiply(leftFacingTurn);
   }
 
-  function worldToScreen(position, halfWidth, halfHeight) {
+  function worldToScreen(position, halfWidth, halfHeight, bounds) {
     return {
-      x: (position.x / halfWidth + 1) * window.innerWidth / 2,
-      y: (1 - position.y / halfHeight) * window.innerHeight / 2,
+      x: bounds.left + (position.x / halfWidth + 1) * bounds.width / 2,
+      y: bounds.top + (1 - position.y / halfHeight) * bounds.height / 2,
     };
   }
 
   function isOverTardigrade(clientX, clientY) {
     if (!fittedModel || !tardigrade.visible) return false;
+    const bounds = canvasBounds();
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     const halfWidth = halfHeight * camera.aspect;
-    const radius = Math.hypot(fittedDimensions.x, fittedDimensions.y) / 2;
-    const center = worldToScreen(tardigrade.position, halfWidth, halfHeight);
-    const radiusX = radius / halfWidth * window.innerWidth / 2;
-    const radiusY = radius / halfHeight * window.innerHeight / 2;
+    const radius = Math.hypot(
+      fittedDimensions.x,
+      fittedDimensions.y,
+      fittedDimensions.z
+    ) / 2;
+    const center = worldToScreen(tardigrade.position, halfWidth, halfHeight, bounds);
+    const radiusX = radius / halfWidth * bounds.width / 2;
+    const radiusY = radius / halfHeight * bounds.height / 2;
     return Math.abs(clientX - center.x) <= radiusX &&
       Math.abs(clientY - center.y) <= radiusY;
   }
@@ -342,8 +383,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     requestAnimationFrame(animate);
     const delta = Math.min(clock.getDelta(), 0.05);
     const time = clock.elapsedTime;
+    const slowFactor = mobileViewport.matches ? 0.4 : reducedMotion.matches ? 0.65 : 1;
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-delta * 2.4));
-    smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7));
+    smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7 * slowFactor));
 
     if (mixer) mixer.update(delta);
 
@@ -351,7 +393,11 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       const visibleHalfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
       const visibleHalfWidth = visibleHalfHeight * camera.aspect;
       const margin = 0.08;
-      const travelRadius = Math.hypot(fittedDimensions.x, fittedDimensions.y) / 2;
+      const travelRadius = Math.hypot(
+        fittedDimensions.x,
+        fittedDimensions.y,
+        fittedDimensions.z
+      ) / 2;
       const safeX = Math.max(visibleHalfWidth - travelRadius - margin, 0);
       const safeY = Math.max(visibleHalfHeight - travelRadius - margin, 0);
       const desiredX = dragPointerId === null
@@ -362,7 +408,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
         : tardigrade.position.y;
       tardigrade.visible = true;
       targetPosition.set(desiredX, desiredY, 0);
-      const followSpeed = 1 - Math.exp(-delta * 0.42);
+      const followSpeed = 1 - Math.exp(-delta * 0.42 * slowFactor);
       const previousX = tardigrade.position.x;
       const previousY = tardigrade.position.y;
       tardigrade.position.lerp(targetPosition, followSpeed);
@@ -402,7 +448,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           : targetHeadingQuaternion;
         movementOrientation.quaternion.slerp(
           turnTarget,
-          1 - Math.exp(-delta * 1.25)
+          1 - Math.exp(-delta * 1.25 * slowFactor)
         );
         if (turnPhase === 0 && movementOrientation.quaternion.angleTo(outwardTurnQuaternion) < 0.06) {
           turnPhase = 1;
@@ -415,24 +461,24 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       } else if (hasHeading) {
         movementOrientation.quaternion.slerp(
           targetHeadingQuaternion,
-          1 - Math.exp(-delta * 0.62)
+          1 - Math.exp(-delta * 0.62 * slowFactor)
         );
       }
 
-      tardigrade.rotation.x = Math.sin(time * 0.24) * 0.008;
-      tardigrade.rotation.y = Math.cos(time * 0.21) * 0.01;
-      tardigrade.rotation.z = Math.sin(time * 0.18) * 0.006;
+      tardigrade.rotation.x = Math.sin(time * 0.24 * slowFactor) * 0.008;
+      tardigrade.rotation.y = Math.cos(time * 0.21 * slowFactor) * 0.01;
+      tardigrade.rotation.z = Math.sin(time * 0.18 * slowFactor) * 0.006;
       interactiveRotation.rotation.x += (
-        targetManualRotation.x + Math.sin(time * 0.26) * 0.006 - interactiveRotation.rotation.x
-      ) * (1 - Math.exp(-delta * 1.1));
+        targetManualRotation.x + Math.sin(time * 0.26 * slowFactor) * 0.006 - interactiveRotation.rotation.x
+      ) * (1 - Math.exp(-delta * 1.1 * slowFactor));
       interactiveRotation.rotation.y += angleDifference(
         interactiveRotation.rotation.y,
-        targetManualRotation.y + Math.sin(time * 0.19) * 0.006
-      ) * (1 - Math.exp(-delta * 1.1));
+        targetManualRotation.y + Math.sin(time * 0.19 * slowFactor) * 0.006
+      ) * (1 - Math.exp(-delta * 1.1 * slowFactor));
       interactiveRotation.rotation.z += (
-        targetManualRotation.z + Math.cos(time * 0.22) * 0.004 - interactiveRotation.rotation.z
-      ) * (1 - Math.exp(-delta * 1.1));
-      tardigrade.position.z = Math.sin(time * 0.7) * 0.018;
+        targetManualRotation.z + Math.cos(time * 0.22 * slowFactor) * 0.004 - interactiveRotation.rotation.z
+      ) * (1 - Math.exp(-delta * 1.1 * slowFactor));
+      tardigrade.position.z = Math.sin(time * 0.7 * slowFactor) * 0.018;
     }
 
     const warmShift = THREE.MathUtils.smoothstep(smoothScroll, 0.58, 1);
