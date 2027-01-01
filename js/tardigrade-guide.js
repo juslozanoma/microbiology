@@ -6,6 +6,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   if (!canvas) return;
 
   const modelUrl = canvas.dataset.model;
+  const footerMode = canvas.dataset.mode === 'footer';
   if (!modelUrl) {
     document.body.classList.add('no-tardigrade-model');
     console.error('Falta indicar el archivo GLB en data-model del canvas.');
@@ -32,7 +33,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const initialBounds = canvasBounds();
   renderer.setPixelRatio(pixelRatio());
-  renderer.setSize(initialBounds.width, initialBounds.height);
+  renderer.setSize(initialBounds.width, initialBounds.height, false);
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -118,17 +119,42 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const proceduralLegRigs = [];
   const loader = new GLTFLoader();
 
+  function visibleViewportRect() {
+    const bounds = canvasBounds();
+    const viewport = mobileViewport.matches ? window.visualViewport : null;
+    if (!viewport) return bounds;
+
+    const left = Math.max(bounds.left, viewport.offsetLeft);
+    const top = Math.max(bounds.top, viewport.offsetTop);
+    const right = Math.min(bounds.right, viewport.offsetLeft + viewport.width);
+    const bottom = Math.min(bounds.bottom, viewport.offsetTop + viewport.height);
+    if (right <= left || bottom <= top) return bounds;
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  function cameraHalfExtents() {
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    return { halfHeight, halfWidth: halfHeight * camera.aspect };
+  }
+
   function targetLength() {
+    if (footerMode) {
+      const coverLength = mobileViewport.matches ? 1.14 : 1.48;
+      return coverLength * window.innerHeight / Math.max(canvasBounds().height, 1);
+    }
     if (!mobileViewport.matches) return 1.48;
 
-    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-    const halfWidth = halfHeight * camera.aspect;
+    const bounds = canvasBounds();
+    const visible = visibleViewportRect();
+    const { halfHeight, halfWidth } = cameraHalfExtents();
+    const visibleHalfHeight = halfHeight * visible.height / Math.max(bounds.height, 1);
+    const visibleHalfWidth = halfWidth * visible.width / Math.max(bounds.width, 1);
     const radiusPerUnit = Math.hypot(
       originalDimensions.x,
       originalDimensions.y,
       originalDimensions.z
     ) / (2 * originalDimensions.x);
-    const fitLimit = Math.min(halfWidth, halfHeight) / (radiusPerUnit + 0.08);
+    const fitLimit = Math.min(visibleHalfWidth, visibleHalfHeight) / (radiusPerUnit + 0.08);
     return Math.min(1.14, fitLimit);
   }
 
@@ -177,7 +203,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           root,
           direction,
           lengthSquared,
-          phase: pair * 1.1 + (side > 0 ? Math.PI : 0),
+          phase: 0,
         });
       });
     });
@@ -208,7 +234,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           nearestPair = pair;
         }
       }
-      if (nearestStationDistance > 0.14) continue;
+      if (nearestStationDistance > 0.09) continue;
 
       let bestWeight = 0;
       let bestBone = null;
@@ -223,7 +249,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           relativeY * bone.direction[1] +
           relativeZ * bone.direction[2]
         ) / bone.lengthSquared;
-        if (projection < 0.18 || projection > 1.12) continue;
+        if (projection < 0.52 || projection > 1.08) continue;
 
         const alongBone = THREE.MathUtils.clamp(projection, 0, 1);
         const differenceX = relativeX - bone.direction[0] * alongBone;
@@ -234,8 +260,8 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           differenceY * differenceY +
           differenceZ * differenceZ
         );
-        const distanceWeight = 1 - THREE.MathUtils.smoothstep(distance, 5, 14);
-        const lengthWeight = THREE.MathUtils.smoothstep(projection, 0.4, 0.68);
+        const distanceWeight = 1 - THREE.MathUtils.smoothstep(distance, 2.5, 8);
+        const lengthWeight = THREE.MathUtils.smoothstep(projection, 0.56, 0.78);
         const weight = distanceWeight * lengthWeight;
 
         if (weight > bestWeight) {
@@ -244,7 +270,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
         }
       }
 
-      if (!bestBone || bestWeight < 0.02) continue;
+      if (!bestBone || bestWeight < 0.05) continue;
       pivots[offset] = bestBone.root[0];
       pivots[offset + 1] = bestBone.root[1];
       pivots[offset + 2] = bestBone.root[2];
@@ -268,9 +294,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
     const uniforms = {
       uLegTime: { value: 0 },
-      uLegFrequency: { value: 1.25 },
-      uLegAmplitude: { value: 0.32 },
-      uLegLift: { value: ventralSpan * 0.045 },
+      uLegFrequency: { value: 2.8 },
+      uLegAmplitude: { value: 0.3 },
+      uLegLift: { value: ventralSpan * 0.035 },
       uLegLiftAxis: {
         value: new THREE.Vector3(
           ventralAxis === 0 ? 1 : 0,
@@ -289,11 +315,42 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       uniform float uLegAmplitude;
       uniform float uLegLift;
       uniform vec3 uLegLiftAxis;
+      varying vec3 vTardigradePosition;
       vec3 rotateRigVector(vec3 vector, vec3 axis, float angle) {
         float sine = sin(angle);
         float cosine = cos(angle);
         return vector * cosine + cross(axis, vector) * sine +
           axis * dot(axis, vector) * (1.0 - cosine);
+      }
+    `;
+    const cuticleShader = `
+      varying vec3 vTardigradePosition;
+      float tardigradeHash(vec3 point) {
+        return fract(sin(dot(point, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+      }
+      float tardigradeNoise(vec3 point) {
+        vec3 cell = floor(point);
+        vec3 blend = fract(point);
+        blend = blend * blend * (3.0 - 2.0 * blend);
+        float c000 = tardigradeHash(cell);
+        float c100 = tardigradeHash(cell + vec3(1.0, 0.0, 0.0));
+        float c010 = tardigradeHash(cell + vec3(0.0, 1.0, 0.0));
+        float c110 = tardigradeHash(cell + vec3(1.0, 1.0, 0.0));
+        float c001 = tardigradeHash(cell + vec3(0.0, 0.0, 1.0));
+        float c101 = tardigradeHash(cell + vec3(1.0, 0.0, 1.0));
+        float c011 = tardigradeHash(cell + vec3(0.0, 1.0, 1.0));
+        float c111 = tardigradeHash(cell + vec3(1.0, 1.0, 1.0));
+        float lower = mix(
+          mix(c000, c100, blend.x),
+          mix(c010, c110, blend.x),
+          blend.y
+        );
+        float upper = mix(
+          mix(c001, c101, blend.x),
+          mix(c011, c111, blend.x),
+          blend.y
+        );
+        return mix(lower, upper, blend.z);
       }
     `;
 
@@ -309,6 +366,10 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
         shader.vertexShader = shader.vertexShader.replace(
           '#include <common>',
           `#include <common>\n${commonShader}`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <common>',
+          `#include <common>\n${cuticleShader}`
         );
         shader.vertexShader = shader.vertexShader.replace(
           '#include <beginnormal_vertex>',
@@ -329,11 +390,49 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
             legRelativePosition, normalize(aRigAxis), positionLegAngle
           ) - legRelativePosition;
           transformed += uLegLiftAxis *
-            (max(0.0, cos(positionLegCycle)) * uLegLift * aRigWeight);`
+            (max(0.0, cos(positionLegCycle)) * uLegLift * aRigWeight);
+          vTardigradePosition = transformed;`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          float cuticleBump = tardigradeNoise(vTardigradePosition * 2.4);
+          normal = normalize(normal - vec3(
+            dFdx(cuticleBump), dFdy(cuticleBump), 0.0
+          ) * 0.045);`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float cuticleFine = tardigradeNoise(vTardigradePosition * 1.8);
+          float cuticleGrain = tardigradeNoise(vTardigradePosition * 0.62);
+          float cuticlePore = smoothstep(
+            0.78, 0.91, tardigradeNoise(vTardigradePosition * 1.15)
+          );
+          float cuticleFold = pow(max(0.0, cos(
+            vTardigradePosition.y * 0.29 +
+            sin(vTardigradePosition.x * 0.12 + vTardigradePosition.z * 0.15) * 0.7
+          )), 12.0);
+          diffuseColor.rgb *= 0.97 + cuticleFine * 0.045 +
+            cuticleGrain * 0.035 - cuticlePore * 0.13 - cuticleFold * 0.055;
+          diffuseColor.rgb = mix(
+            diffuseColor.rgb,
+            diffuseColor.rgb * vec3(0.84, 0.77, 0.66),
+            cuticlePore * 0.18
+          );`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(
+            roughnessFactor + (cuticleFine - 0.5) * 0.12 +
+              cuticlePore * 0.14 + cuticleFold * 0.04,
+            0.08, 1.0
+          );`
         );
       };
       material.customProgramCacheKey = () =>
-        `${originalProgramCacheKey()}|tardigrade-procedural-leg-rig`;
+        `${originalProgramCacheKey()}|tardigrade-procedural-leg-rig-cuticle-v1`;
       material.userData.tardigradeLegRig = true;
       material.needsUpdate = true;
     });
@@ -379,18 +478,32 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       const legRig = createProceduralLegRig(object);
       if (legRig) proceduralLegRigs.push(legRig);
     });
+    if (footerMode) {
+      proceduralLegRigs.forEach(({ uniforms }) => {
+        uniforms.uLegFrequency.value = 0;
+        uniforms.uLegAmplitude.value = 0;
+      });
+    }
 
     updateModelScale();
     const dorsalRoll = new THREE.Group();
     dorsalRoll.rotation.x = Math.PI;
     dorsalRoll.add(fit);
     interactiveRotation.add(dorsalRoll);
+    if (footerMode) {
+      tardigrade.position.set(0, 0.3, 0);
+      tardigrade.rotation.set(0, 0, 0);
+      movementOrientation.rotation.set(0, 0, Math.PI / 2);
+      interactiveRotation.rotation.set(0, 0, 0);
+    }
     tardigrade.visible = true;
+    if (!footerMode) confineMobileModel();
 
     if (gltf.animations.length) {
       mixer = new THREE.AnimationMixer(asset);
       gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
     }
+    if (footerMode) renderer.render(scene, camera);
   }
 
   function updateModelScale() {
@@ -421,6 +534,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const headingDirection = new THREE.Vector2();
   const previousHeadingDirection = new THREE.Vector2();
   const targetPosition = new THREE.Vector3();
+  const mobileVelocity = new THREE.Vector2();
+  const touchWorldPosition = new THREE.Vector2();
+  const touchClampedPosition = new THREE.Vector2();
   const targetManualRotation = new THREE.Vector3();
   const targetHeadingQuaternion = new THREE.Quaternion();
   const outwardTurnQuaternion = new THREE.Quaternion();
@@ -445,10 +561,30 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let dragLastY = 0;
   let dragStartX = 0;
   let dragStartY = 0;
+  let activeTouchIdentifier = null;
+  let touchDragging = false;
+  let touchMoved = false;
+  let touchLastX = 0;
+  let touchLastY = 0;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchLastTime = 0;
+  let touchDragOffsetX = 0;
+  let touchDragOffsetY = 0;
+  let previousScrollY = window.scrollY;
+  let lastFactTapAt = 0;
+  let lastFactTapX = 0;
+  let lastFactTapY = 0;
 
   function updateScroll() {
+    if (footerMode) return;
     const maximum = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
     targetScroll = window.scrollY / maximum;
+    const scrollDelta = window.scrollY - previousScrollY;
+    if (mobileViewport.matches && activeTouchIdentifier === null && scrollDelta !== 0) {
+      applyMobileImpulse(0, -scrollDelta * 0.25);
+    }
+    previousScrollY = window.scrollY;
   }
 
   function setPointerFromClient(clientX, clientY) {
@@ -467,7 +603,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   window.addEventListener('scroll', updateScroll, { passive: true });
   window.addEventListener('pointermove', (event) => {
+    if (footerMode) return;
     setPointerFromClient(event.clientX, event.clientY);
+    if (event.pointerType === 'touch') return;
 
     if (dragPointerId === event.pointerId) {
       const deltaX = event.clientX - dragLastX;
@@ -499,12 +637,13 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   }, { passive: true });
 
   window.addEventListener('pointerdown', (event) => {
+    if (footerMode) return;
     setPointerFromClient(event.clientX, event.clientY);
     if (event.pointerType === 'touch') return;
 
     const target = event.target instanceof Element ? event.target : null;
     if (event.button !== 0 || (target && target.closest(
-      'a, button, input, textarea, select, main h1, main h2, main h3, main p, main li'
+      'a, button, input, textarea, select, .tardigrade-fact-bubble, main h1, main h2, main h3, main p, main li'
     ))) return;
     if (!isOverTardigrade(event.clientX, event.clientY)) return;
 
@@ -515,6 +654,100 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     dragStartY = dragLastY = event.clientY;
     document.body.classList.add('tardigrade-dragging');
   });
+
+  window.addEventListener('touchstart', (event) => {
+    if (footerMode) return;
+    if (!mobileViewport.matches || activeTouchIdentifier !== null || !event.changedTouches.length) return;
+    const touch = event.changedTouches[0];
+    activeTouchIdentifier = touch.identifier;
+    touchLastX = touchStartX = touch.clientX;
+    touchLastY = touchStartY = touch.clientY;
+    touchLastTime = performance.now();
+    touchMoved = false;
+
+    const target = event.target instanceof Element ? event.target : null;
+    const onControl = target && target.closest(
+      'a, button, input, textarea, select, .tardigrade-fact-bubble'
+    );
+    if (onControl || !isOverTardigrade(touch.clientX, touch.clientY)) return;
+
+    event.preventDefault();
+    touchDragging = true;
+    const worldTouch = screenToWorld(touch.clientX, touch.clientY);
+    touchDragOffsetX = tardigrade.position.x - worldTouch.x;
+    touchDragOffsetY = tardigrade.position.y - worldTouch.y;
+    document.body.classList.add('tardigrade-dragging');
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (event) => {
+    if (activeTouchIdentifier === null) return;
+    let touch = null;
+    for (let index = 0; index < event.touches.length; index += 1) {
+      if (event.touches[index].identifier === activeTouchIdentifier) {
+        touch = event.touches[index];
+        break;
+      }
+    }
+    if (!touch) return;
+
+    const deltaX = touch.clientX - touchLastX;
+    const deltaY = touch.clientY - touchLastY;
+    const now = performance.now();
+    const elapsed = Math.max((now - touchLastTime) / 1000, 0.01);
+    if (Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY) > 3) {
+      touchMoved = true;
+    }
+
+    if (touchDragging && fittedModel) {
+      event.preventDefault();
+      const worldTouch = screenToWorld(touch.clientX, touch.clientY);
+      const confined = clampWorldPosition(
+        worldTouch.x + touchDragOffsetX,
+        worldTouch.y + touchDragOffsetY,
+        getWorldViewportBounds(projectedModelRadius() + 0.08)
+      );
+      const movementX = confined.x - tardigrade.position.x;
+      const movementY = confined.y - tardigrade.position.y;
+      tardigrade.position.x = confined.x;
+      tardigrade.position.y = confined.y;
+      mobileVelocity.set(movementX / elapsed, movementY / elapsed).clampLength(0, 4.5);
+    } else if (!touchDragging) {
+      applyMobileImpulse(deltaX, deltaY);
+    }
+
+    touchLastX = touch.clientX;
+    touchLastY = touch.clientY;
+    touchLastTime = now;
+  }, { passive: false });
+
+  function endTouchInteraction(event) {
+    if (activeTouchIdentifier === null) return;
+    let ended = false;
+    for (let index = 0; index < event.changedTouches.length; index += 1) {
+      if (event.changedTouches[index].identifier === activeTouchIdentifier) {
+        ended = true;
+        break;
+      }
+    }
+    if (!ended) return;
+
+    if (touchDragging && !touchMoved) {
+      if (!handleTardigradeTap(touchStartX, touchStartY)) {
+        targetManualRotation.y = THREE.MathUtils.euclideanModulo(
+          targetManualRotation.y + Math.PI / 2 + Math.PI,
+          Math.PI * 2
+        ) - Math.PI;
+      }
+    } else if (touchMoved) {
+      lastFactTapAt = 0;
+    }
+    touchDragging = false;
+    activeTouchIdentifier = null;
+    document.body.classList.remove('tardigrade-dragging');
+  }
+
+  window.addEventListener('touchend', endTouchInteraction, { passive: true });
+  window.addEventListener('touchcancel', endTouchInteraction, { passive: true });
 
   function endModelDrag(event) {
     if (dragPointerId !== event.pointerId) return;
@@ -531,20 +764,47 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   window.addEventListener('pointerup', endModelDrag);
   window.addEventListener('pointercancel', endModelDrag);
 
+  let renderedWidth = initialBounds.width;
+  let renderedHeight = initialBounds.height;
+
   function resize() {
     const bounds = canvasBounds();
     const width = Math.max(bounds.width, 1);
     const height = Math.max(bounds.height, 1);
+    if (
+      mobileViewport.matches &&
+      Math.abs(width - renderedWidth) < 1 &&
+      Math.abs(height - renderedHeight) < 1
+    ) {
+      if (!footerMode) confineMobileModel();
+      updateScroll();
+      return;
+    }
+
+    const oldExtents = cameraHalfExtents();
+    const relativeX = tardigrade.position.x / oldExtents.halfWidth;
+    const relativeY = tardigrade.position.y / oldExtents.halfHeight;
     renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     updateModelScale();
+    renderedWidth = width;
+    renderedHeight = height;
+    if (mobileViewport.matches && !footerMode) {
+      const newExtents = cameraHalfExtents();
+      tardigrade.position.x = relativeX * newExtents.halfWidth;
+      tardigrade.position.y = relativeY * newExtents.halfHeight;
+      confineMobileModel();
+    }
+    if (footerMode && fittedModel) renderer.render(scene, camera);
     updateScroll();
   }
   window.addEventListener('resize', resize);
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', resize);
+    window.visualViewport.addEventListener('resize', () => {
+      if (mobileViewport.matches && !footerMode) confineMobileModel();
+    });
   }
   updateScroll();
 
@@ -572,21 +832,240 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     };
   }
 
-  function isOverTardigrade(clientX, clientY) {
-    if (!fittedModel || !tardigrade.visible) return false;
+  function getWorldViewportBounds(margin) {
     const bounds = canvasBounds();
-    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-    const halfWidth = halfHeight * camera.aspect;
+    const visible = visibleViewportRect();
+    const { halfHeight, halfWidth } = cameraHalfExtents();
+    const width = Math.max(bounds.width, 1);
+    const height = Math.max(bounds.height, 1);
+    const minimumX = ((visible.left - bounds.left) / width * 2 - 1) * halfWidth + margin;
+    const maximumX = ((visible.right - bounds.left) / width * 2 - 1) * halfWidth - margin;
+    const minimumY = (1 - (visible.bottom - bounds.top) / height * 2) * halfHeight + margin;
+    const maximumY = (1 - (visible.top - bounds.top) / height * 2) * halfHeight - margin;
+    return {
+      minX: minimumX <= maximumX ? minimumX : (minimumX + maximumX) / 2,
+      maxX: minimumX <= maximumX ? maximumX : (minimumX + maximumX) / 2,
+      minY: minimumY <= maximumY ? minimumY : (minimumY + maximumY) / 2,
+      maxY: minimumY <= maximumY ? maximumY : (minimumY + maximumY) / 2,
+    };
+  }
+
+  function clampWorldPosition(x, y, bounds) {
+    return touchClampedPosition.set(
+      THREE.MathUtils.clamp(x, bounds.minX, bounds.maxX),
+      THREE.MathUtils.clamp(y, bounds.minY, bounds.maxY)
+    );
+  }
+
+  function screenToWorld(clientX, clientY) {
+    const bounds = canvasBounds();
+    const { halfHeight, halfWidth } = cameraHalfExtents();
+    return touchWorldPosition.set(
+      ((clientX - bounds.left) / Math.max(bounds.width, 1) * 2 - 1) * halfWidth,
+      (1 - (clientY - bounds.top) / Math.max(bounds.height, 1) * 2) * halfHeight
+    );
+  }
+
+  function applyMobileImpulse(deltaX, deltaY) {
+    const bounds = canvasBounds();
+    const { halfHeight, halfWidth } = cameraHalfExtents();
+    mobileVelocity.x += deltaX * halfWidth * 2 / Math.max(bounds.width, 1) * 2.4;
+    mobileVelocity.y -= deltaY * halfHeight * 2 / Math.max(bounds.height, 1) * 2.4;
+    mobileVelocity.clampLength(0, 3.6);
+  }
+
+  function confineMobileModel() {
+    if (!fittedModel) return;
+    const margin = projectedModelRadius() + 0.08;
+    const bounds = getWorldViewportBounds(margin);
+    const confined = clampWorldPosition(tardigrade.position.x, tardigrade.position.y, bounds);
+    tardigrade.position.x = confined.x;
+    tardigrade.position.y = confined.y;
+  }
+
+  function projectedModelRadius() {
     const radius = Math.hypot(
       fittedDimensions.x,
       fittedDimensions.y,
       fittedDimensions.z
     ) / 2;
+    return radius * camera.position.z / Math.max(camera.position.z - radius, 0.1);
+  }
+
+  function tardigradeScreenBounds() {
+    if (!fittedModel || !tardigrade.visible) return null;
+    const bounds = canvasBounds();
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    const halfWidth = halfHeight * camera.aspect;
+    const radius = projectedModelRadius();
     const center = worldToScreen(tardigrade.position, halfWidth, halfHeight, bounds);
-    const radiusX = radius / halfWidth * bounds.width / 2;
-    const radiusY = radius / halfHeight * bounds.height / 2;
-    return Math.abs(clientX - center.x) <= radiusX &&
-      Math.abs(clientY - center.y) <= radiusY;
+    return {
+      center,
+      radiusX: radius / halfWidth * bounds.width / 2,
+      radiusY: radius / halfHeight * bounds.height / 2,
+    };
+  }
+
+  function isOverTardigrade(clientX, clientY) {
+    const bounds = tardigradeScreenBounds();
+    return Boolean(bounds) &&
+      Math.abs(clientX - bounds.center.x) <= bounds.radiusX &&
+      Math.abs(clientY - bounds.center.y) <= bounds.radiusY;
+  }
+
+  const tardigradeFacts = [
+    {
+      copy: '¿Sabías que algunos de nosotros también vivimos en Bogotá? Nos refugiamos en lugares húmedos, como los musgos y los líquenes.',
+    },
+    {
+      copy: '¿Sabías que ya se han descrito más de 1.500 especies de tardígrados? Somos muy diversos y habitamos ambientes distintos.',
+    },
+    {
+      copy: '¿Sabías que algunos de nosotros entramos en criptobiosis para resistir condiciones extremas? No somos indestructibles y necesitamos un ambiente adecuado para reactivarnos.',
+    },
+    {
+      copy: '¿Sabías que no todos nosotros parecemos ositos de agua? Nuestras formas, patas y garras pueden ser muy distintas.',
+    },
+  ];
+  const factBubble = document.getElementById('tardigrade-fact-bubble');
+  const factCopy = document.getElementById('tardigrade-fact-copy');
+  const factDismiss = document.getElementById('tardigrade-fact-dismiss');
+  const factClose = document.getElementById('tardigrade-fact-close');
+  const factMore = document.getElementById('tardigrade-fact-more');
+  const factDismissStorageKey = 'euplotes-hide-tardigrade-facts';
+  let currentFactIndex = 0;
+
+  function factsAreDismissed() {
+    try {
+      return window.localStorage.getItem(factDismissStorageKey) === 'true';
+    } catch (error) {
+      console.error('No se pudo leer la preferencia de datos del tardígrado.', error);
+      return false;
+    }
+  }
+
+  function saveFactDismissal() {
+    try {
+      if (factDismiss.checked) {
+        window.localStorage.setItem(factDismissStorageKey, 'true');
+      } else {
+        window.localStorage.removeItem(factDismissStorageKey);
+      }
+    } catch (error) {
+      console.error('No se pudo guardar la preferencia de datos del tardígrado.', error);
+    }
+  }
+
+  function renderTardigradeFact() {
+    factCopy.textContent = tardigradeFacts[currentFactIndex].copy;
+  }
+
+  function updateFactBubblePosition() {
+    if (!factBubble || factBubble.hidden) return;
+    const modelBounds = tardigradeScreenBounds();
+    if (!modelBounds) return;
+
+    const visible = visibleViewportRect();
+    const bubbleBounds = factBubble.getBoundingClientRect();
+    const anchorOffsetY = modelBounds.radiusY * 0.55;
+    const aboveAnchor = modelBounds.center.y - anchorOffsetY;
+    const belowAnchor = modelBounds.center.y + anchorOffsetY;
+    const horizontalInset = 12;
+    const minLeft = visible.left + horizontalInset;
+    const maxLeft = Math.max(minLeft, visible.right - bubbleBounds.width - horizontalInset);
+    const left = THREE.MathUtils.clamp(
+      modelBounds.center.x - bubbleBounds.width / 2,
+      minLeft,
+      maxLeft
+    );
+    const topInset = 10;
+    const aboveTop = aboveAnchor - bubbleBounds.height - 12;
+    const belowTop = belowAnchor + 12;
+    const roomAbove = aboveTop >= visible.top + topInset;
+    const roomBelow = belowTop + bubbleBounds.height <= visible.bottom - topInset;
+    const tailAtBottom = roomAbove || (!roomBelow &&
+      modelBounds.center.y > (visible.top + visible.bottom) / 2);
+    const preferredTop = tailAtBottom ? aboveTop : belowTop;
+    const maxTop = Math.max(
+      visible.top + topInset,
+      visible.bottom - bubbleBounds.height - topInset
+    );
+
+    factBubble.style.left = `${left}px`;
+    factBubble.style.top = `${THREE.MathUtils.clamp(
+      preferredTop,
+      visible.top + topInset,
+      maxTop
+    )}px`;
+    factBubble.style.setProperty(
+      '--bubble-tail-x',
+      `${THREE.MathUtils.clamp(modelBounds.center.x - left, 18, bubbleBounds.width - 18)}px`
+    );
+    factBubble.dataset.tail = tailAtBottom ? 'bottom' : 'top';
+  }
+
+  function openFactBubble() {
+    if (
+      !factBubble ||
+      !factCopy ||
+      !factDismiss ||
+      !factMore ||
+      !factClose ||
+      !factBubble.hidden ||
+      factsAreDismissed()
+    ) return;
+
+    factDismiss.checked = false;
+    factMore.checked = false;
+    renderTardigradeFact();
+    factBubble.hidden = false;
+    updateFactBubblePosition();
+  }
+
+  function closeFactBubble() {
+    if (!factBubble || factBubble.hidden || !factDismiss) return;
+    saveFactDismissal();
+    factBubble.hidden = true;
+  }
+
+  function handleTardigradeTap(clientX, clientY) {
+    const now = performance.now();
+    const isDoubleTap = lastFactTapAt > 0 &&
+      now - lastFactTapAt < 450 &&
+      Math.hypot(clientX - lastFactTapX, clientY - lastFactTapY) < 48;
+    if (!isDoubleTap) {
+      lastFactTapAt = now;
+      lastFactTapX = clientX;
+      lastFactTapY = clientY;
+      return false;
+    }
+
+    lastFactTapAt = 0;
+    openFactBubble();
+    return true;
+  }
+
+  window.addEventListener('dblclick', (event) => {
+    if (footerMode) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target && target.closest(
+      'a, button, input, textarea, select, .tardigrade-fact-bubble'
+    )) return;
+    if (!isOverTardigrade(event.clientX, event.clientY)) return;
+    event.preventDefault();
+    openFactBubble();
+  });
+
+  if (factBubble && factClose && factDismiss && factMore) {
+    factClose.addEventListener('click', closeFactBubble);
+    factMore.addEventListener('change', () => {
+      if (!factMore.checked) return;
+      currentFactIndex = (currentFactIndex + 1) % tardigradeFacts.length;
+      closeFactBubble();
+    });
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeFactBubble();
+    });
   }
 
   const clock = new THREE.Clock();
@@ -598,41 +1077,58 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     const slowFactor = mobileViewport.matches ? 0.4 : reducedMotion.matches ? 0.65 : 1;
     proceduralLegRigs.forEach(({ uniforms }) => {
       uniforms.uLegTime.value = time;
-      uniforms.uLegFrequency.value = (mobileViewport.matches ? 0.55 : 1.25) *
-        (reducedMotion.matches ? 0.65 : 1);
-      uniforms.uLegAmplitude.value = mobileViewport.matches ? 0.24 : 0.32;
+      uniforms.uLegFrequency.value = footerMode ? 0 : (mobileViewport.matches ? 2.5 : 2.8) *
+        (reducedMotion.matches ? 0.8 : 1);
+      uniforms.uLegAmplitude.value = footerMode
+        ? 0
+        : reducedMotion.matches ? 0.24 : 0.3;
     });
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-delta * 2.4));
     smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7 * slowFactor));
 
-    if (mixer) mixer.update(delta);
+    if (mixer && !footerMode) mixer.update(delta);
 
-    if (fittedModel) {
-      const visibleHalfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-      const visibleHalfWidth = visibleHalfHeight * camera.aspect;
-      const margin = 0.08;
-      const travelRadius = Math.hypot(
-        fittedDimensions.x,
-        fittedDimensions.y,
-        fittedDimensions.z
-      ) / 2;
-      const safeX = Math.max(visibleHalfWidth - travelRadius - margin, 0);
-      const safeY = Math.max(visibleHalfHeight - travelRadius - margin, 0);
-      const desiredX = dragPointerId === null
-        ? smoothPointer.x * safeX
-        : tardigrade.position.x;
-      const desiredY = dragPointerId === null
-        ? smoothPointer.y * safeY
-        : tardigrade.position.y;
+    if (fittedModel && !footerMode) {
+      const playBounds = getWorldViewportBounds(projectedModelRadius() + 0.08);
+      const wasX = tardigrade.position.x;
+      const wasY = tardigrade.position.y;
       tardigrade.visible = true;
-      targetPosition.set(desiredX, desiredY, 0);
-      const followSpeed = 1 - Math.exp(-delta * 0.42 * slowFactor);
-      const previousX = tardigrade.position.x;
-      const previousY = tardigrade.position.y;
-      tardigrade.position.lerp(targetPosition, followSpeed);
+      if (mobileViewport.matches) {
+        if (!touchDragging) {
+          tardigrade.position.x += mobileVelocity.x * delta;
+          tardigrade.position.y += mobileVelocity.y * delta;
+          if (tardigrade.position.x < playBounds.minX) {
+            tardigrade.position.x = playBounds.minX;
+            mobileVelocity.x = Math.abs(mobileVelocity.x) * 0.72;
+          } else if (tardigrade.position.x > playBounds.maxX) {
+            tardigrade.position.x = playBounds.maxX;
+            mobileVelocity.x = -Math.abs(mobileVelocity.x) * 0.72;
+          }
+          if (tardigrade.position.y < playBounds.minY) {
+            tardigrade.position.y = playBounds.minY;
+            mobileVelocity.y = Math.abs(mobileVelocity.y) * 0.72;
+          } else if (tardigrade.position.y > playBounds.maxY) {
+            tardigrade.position.y = playBounds.maxY;
+            mobileVelocity.y = -Math.abs(mobileVelocity.y) * 0.72;
+          }
+          mobileVelocity.multiplyScalar(Math.exp(-delta * 0.85));
+        }
+      } else {
+        const desiredX = dragPointerId === null
+          ? playBounds.minX + (smoothPointer.x + 1) / 2 * (playBounds.maxX - playBounds.minX)
+          : tardigrade.position.x;
+        const desiredY = dragPointerId === null
+          ? playBounds.minY + (smoothPointer.y + 1) / 2 * (playBounds.maxY - playBounds.minY)
+          : tardigrade.position.y;
+        targetPosition.set(desiredX, desiredY, 0);
+        tardigrade.position.lerp(
+          targetPosition,
+          1 - Math.exp(-delta * 0.42 * slowFactor)
+        );
+      }
 
-      const movementX = tardigrade.position.x - previousX;
-      const movementY = tardigrade.position.y - previousY;
+      const movementX = tardigrade.position.x - wasX;
+      const movementY = tardigrade.position.y - wasY;
       if (Math.hypot(movementX, movementY) > 0.00001) {
         headingDirection.set(movementX, movementY).normalize();
         setFacingQuaternion(
@@ -699,6 +1195,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       tardigrade.position.z = Math.sin(time * 0.7 * slowFactor) * 0.018;
     }
 
+    updateFactBubblePosition();
     const warmShift = THREE.MathUtils.smoothstep(smoothScroll, 0.58, 1);
     keyLight.color.copy(coolKey).lerp(warmKey, warmShift);
     fillLight.color.copy(coolFill).lerp(warmFill, warmShift);
@@ -708,5 +1205,5 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     renderer.render(scene, camera);
   }
 
-  animate();
+  if (!footerMode) animate();
 })();

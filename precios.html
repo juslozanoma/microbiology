@@ -3,20 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Información de inversión e inscripción al curso práctico de microscopía de agua dulce." />
-  <title>Precios e inscripción | Euplotes</title>
+  <meta name="description" content="Curso práctico de microscopía: una aventura en busca de los microorganismos acuáticos." />
+  <title>Curso práctico de microscopía | Euplotes</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <canvas id="underwater-bg" aria-hidden="true"></canvas>
+
   <header class="navbar">
     <a class="nav-brand" href="index.html">
       <img src="images/euplotes.webp" alt="Euplotes" />
     </a>
     <nav class="nav-links" aria-label="Navegación principal">
-      <a href="sobre-mi.html">Sobre mí</a>
+      <a href="sobre-mi.html">Sobre el profe</a>
       <a class="btn-nav" href="precios.html" aria-current="page">Precios</a>
     </nav>
   </header>
@@ -25,15 +27,16 @@
     <section class="section-container pricing-container">
       <div class="section-header">
         <span class="badge">Información del curso</span>
-        <h1>Inversión e inscripción</h1>
-        <p>Todo lo necesario para vivir las dos jornadas de exploración microscópica.</p>
+        <h1>Curso práctico de microscopía</h1>
+        <p>Un universo entero en una gota de agua.</p>
       </div>
 
       <article class="pricing-card">
         <div class="pricing-card-heading">
-          <span class="eyebrow">Curso práctico de microscopía</span>
-          <h2>Dos jornadas</h2>
-          <p class="pricing-amount">$150.000 <span>COP</span></p>
+          <span class="eyebrow">Exploración guiada de agua dulce</span>
+          <h2>Dos días · un fin de semana</h2>
+          <p class="pricing-dates">Próximas fechas: sábado 30 y domingo 31 de enero de 2027</p>
+          <p class="pricing-amount">$200.000 <span>COP</span></p>
           <p class="pricing-note">Inversión por persona</p>
         </div>
 
@@ -42,10 +45,14 @@
           <ul class="pricing-list">
             <li>Charla introductoria sobre microorganismos de agua dulce.</li>
             <li>Práctica de observación con microscopios y muestras reales.</li>
-            <li>Orientación para fotografiar e identificar los organismos.</li>
+            <li>Guía impresa para identificar los organismos más comunes.</li>
+            <li>Asesoría breve para elegir un microscopio básico.</li>
+            <li>Invitación a una charla grupal adicional sobre microorganismos.</li>
+            <li>Descuentos en próximos cursos.</li>
+            <li>Una impresión 3D de nuestro amigo el tardígrado.</li>
           </ul>
           <p class="pricing-audience">
-            Una experiencia especialmente pensada para niños y jóvenes curiosos.
+            Recomendado para niños mayores de 8 años y personas curiosas de todas las edades.
           </p>
           <a
             class="btn-primary btn-large"
@@ -58,10 +65,25 @@
     </section>
   </main>
 
-  <footer class="footer">
-    <p>Euplotes · Información de precios e inscripción</p>
+  <footer class="footer pricing-footer">
+    <canvas
+      id="tardigrade-guide"
+      data-model="images/3.glb"
+      data-mode="footer"
+      aria-hidden="true"
+    ></canvas>
+    <p>Euplotes - Todos los derechos reservados 2027</p>
   </footer>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/underwater-bg.js"></script>
+  <script type="module" src="js/tardigrade-guide.js"></script>
   <script src="js/script.js" defer></script>
 </body>
 </html>
