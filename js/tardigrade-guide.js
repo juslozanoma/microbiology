@@ -572,9 +572,6 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let touchDragOffsetX = 0;
   let touchDragOffsetY = 0;
   let previousScrollY = window.scrollY;
-  let lastFactTapAt = 0;
-  let lastFactTapX = 0;
-  let lastFactTapY = 0;
 
   function updateScroll() {
     if (footerMode) return;
@@ -710,7 +707,10 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       const movementY = confined.y - tardigrade.position.y;
       tardigrade.position.x = confined.x;
       tardigrade.position.y = confined.y;
-      mobileVelocity.set(movementX / elapsed, movementY / elapsed).clampLength(0, 4.5);
+      mobileVelocity
+        .set(movementX / elapsed, movementY / elapsed)
+        .multiplyScalar(0.12)
+        .clampLength(0, 0.45);
     } else if (!touchDragging) {
       applyMobileImpulse(deltaX, deltaY);
     }
@@ -732,14 +732,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     if (!ended) return;
 
     if (touchDragging && !touchMoved) {
-      if (!handleTardigradeTap(touchStartX, touchStartY)) {
-        targetManualRotation.y = THREE.MathUtils.euclideanModulo(
-          targetManualRotation.y + Math.PI / 2 + Math.PI,
-          Math.PI * 2
-        ) - Math.PI;
-      }
-    } else if (touchMoved) {
-      lastFactTapAt = 0;
+      handleTardigradeTap();
     }
     touchDragging = false;
     activeTouchIdentifier = null;
@@ -752,10 +745,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   function endModelDrag(event) {
     if (dragPointerId !== event.pointerId) return;
     if (!dragMoved) {
-      targetManualRotation.y = THREE.MathUtils.euclideanModulo(
-        targetManualRotation.y + Math.PI / 2 + Math.PI,
-        Math.PI * 2
-      ) - Math.PI;
+      handleTardigradeTap();
     }
     dragPointerId = null;
     document.body.classList.remove('tardigrade-dragging', 'tardigrade-hover');
@@ -869,9 +859,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   function applyMobileImpulse(deltaX, deltaY) {
     const bounds = canvasBounds();
     const { halfHeight, halfWidth } = cameraHalfExtents();
-    mobileVelocity.x += deltaX * halfWidth * 2 / Math.max(bounds.width, 1) * 2.4;
-    mobileVelocity.y -= deltaY * halfHeight * 2 / Math.max(bounds.height, 1) * 2.4;
-    mobileVelocity.clampLength(0, 3.6);
+    mobileVelocity.x += deltaX * halfWidth * 2 / Math.max(bounds.width, 1) * 0.55;
+    mobileVelocity.y -= deltaY * halfHeight * 2 / Math.max(bounds.height, 1) * 0.55;
+    mobileVelocity.clampLength(0, 0.45);
   }
 
   function confineMobileModel() {
@@ -1028,33 +1018,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     factBubble.hidden = true;
   }
 
-  function handleTardigradeTap(clientX, clientY) {
-    const now = performance.now();
-    const isDoubleTap = lastFactTapAt > 0 &&
-      now - lastFactTapAt < 450 &&
-      Math.hypot(clientX - lastFactTapX, clientY - lastFactTapY) < 48;
-    if (!isDoubleTap) {
-      lastFactTapAt = now;
-      lastFactTapX = clientX;
-      lastFactTapY = clientY;
-      return false;
-    }
-
-    lastFactTapAt = 0;
+  function handleTardigradeTap() {
     openFactBubble();
-    return true;
   }
-
-  window.addEventListener('dblclick', (event) => {
-    if (footerMode) return;
-    const target = event.target instanceof Element ? event.target : null;
-    if (target && target.closest(
-      'a, button, input, textarea, select, .tardigrade-fact-bubble'
-    )) return;
-    if (!isOverTardigrade(event.clientX, event.clientY)) return;
-    event.preventDefault();
-    openFactBubble();
-  });
 
   if (factBubble && factClose && factDismiss && factMore) {
     factClose.addEventListener('click', closeFactBubble);
@@ -1099,19 +1065,19 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           tardigrade.position.y += mobileVelocity.y * delta;
           if (tardigrade.position.x < playBounds.minX) {
             tardigrade.position.x = playBounds.minX;
-            mobileVelocity.x = Math.abs(mobileVelocity.x) * 0.72;
+            mobileVelocity.x = Math.abs(mobileVelocity.x) * 0.18;
           } else if (tardigrade.position.x > playBounds.maxX) {
             tardigrade.position.x = playBounds.maxX;
-            mobileVelocity.x = -Math.abs(mobileVelocity.x) * 0.72;
+            mobileVelocity.x = -Math.abs(mobileVelocity.x) * 0.18;
           }
           if (tardigrade.position.y < playBounds.minY) {
             tardigrade.position.y = playBounds.minY;
-            mobileVelocity.y = Math.abs(mobileVelocity.y) * 0.72;
+            mobileVelocity.y = Math.abs(mobileVelocity.y) * 0.18;
           } else if (tardigrade.position.y > playBounds.maxY) {
             tardigrade.position.y = playBounds.maxY;
-            mobileVelocity.y = -Math.abs(mobileVelocity.y) * 0.72;
+            mobileVelocity.y = -Math.abs(mobileVelocity.y) * 0.18;
           }
-          mobileVelocity.multiplyScalar(Math.exp(-delta * 0.85));
+          mobileVelocity.multiplyScalar(Math.exp(-delta * 5));
         }
       } else {
         const desiredX = dragPointerId === null

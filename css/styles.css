@@ -581,7 +581,11 @@ body:not(.home-page) .btn-primary:hover {
 
 /* Fotografía */
 .gallery-section {
-  padding: 2rem 0 4rem;
+  padding: 2rem 0 1rem;
+}
+
+.gallery-section .section-container {
+  padding-bottom: 1rem;
 }
 
 .gallery-grid {
@@ -877,26 +881,53 @@ body:not(.home-page) .btn-primary:hover {
 }
 
 .fact-bubble-actions {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .fact-bubble-preference,
 .fact-bubble-more {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
   color: #d1e2dd;
-  font-size: 0.72rem;
+  font-size: clamp(0.63rem, 2.9vw, 0.72rem);
   cursor: pointer;
+}
+
+.fact-bubble-preference span,
+.fact-bubble-more span {
+  padding: 0.4rem 0.45rem;
+  border: 1px solid rgba(156, 235, 217, 0.35);
+  border-radius: 0.65rem;
+  background: rgba(156, 235, 217, 0.08);
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .fact-bubble-preference input,
 .fact-bubble-more input {
-  width: 0.9rem;
-  height: 0.9rem;
-  accent-color: var(--water-button);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fact-bubble-preference input:checked + span,
+.fact-bubble-more input:checked + span {
+  border-color: var(--aqua-glow);
+  background: rgba(156, 235, 217, 0.24);
+  color: #fff;
+}
+
+.fact-bubble-preference input:focus-visible + span,
+.fact-bubble-more input:focus-visible + span {
+  outline: 2px solid var(--aqua-glow);
+  outline-offset: 2px;
 }
 
 #underwater-bg {
@@ -999,6 +1030,10 @@ body.tardigrade-dragging {
   .astronomy-layout {
     grid-template-columns: 1fr;
     gap: 1.75rem;
+  }
+
+  .astronomy-gallery {
+    margin-top: clamp(7rem, 24vh, 12rem);
   }
 
   .gallery-grid {
