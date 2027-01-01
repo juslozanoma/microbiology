@@ -101,8 +101,10 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   const tardigrade = new THREE.Group();
   scene.add(tardigrade);
+  const movementOrientation = new THREE.Group();
+  tardigrade.add(movementOrientation);
   const interactiveRotation = new THREE.Group();
-  tardigrade.add(interactiveRotation);
+  movementOrientation.add(interactiveRotation);
 
   let fittedModel = null;
   const originalDimensions = new THREE.Vector3(1.4, 0.8, 0.5);
@@ -153,7 +155,10 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     });
 
     updateModelScale();
-    interactiveRotation.add(fit);
+    const dorsalRoll = new THREE.Group();
+    dorsalRoll.rotation.x = Math.PI;
+    dorsalRoll.add(fit);
+    interactiveRotation.add(dorsalRoll);
     tardigrade.visible = true;
 
     if (gltf.animations.length) {
@@ -187,11 +192,25 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   const pointer = new THREE.Vector2(0.62, 0.18);
   const smoothPointer = pointer.clone();
-  const previousPointer = pointer.clone();
+  const headingDirection = new THREE.Vector2();
+  const previousHeadingDirection = new THREE.Vector2();
   const targetPosition = new THREE.Vector3();
   const targetManualRotation = new THREE.Vector3();
-  const blockerSelector = '.navbar, main h1, main h2, main h3, main p, main a, main button, main li, .footer p';
-  let blockerRects = [];
+  const targetHeadingQuaternion = new THREE.Quaternion();
+  const outwardTurnQuaternion = new THREE.Quaternion();
+  const screenTurn = new THREE.Quaternion();
+  const depthTurn = new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(0, 1, 0),
+    -Math.PI / 2
+  );
+  const leftFacingTurn = new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(0, 1, 0),
+    Math.PI
+  );
+  const screenNormal = new THREE.Vector3(0, 0, 1);
+  let hasHeading = false;
+  let turningOutward = false;
+  let turnPhase = 0;
   let targetScroll = 0;
   let smoothScroll = 0;
   let dragPointerId = null;
@@ -201,23 +220,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let dragStartX = 0;
   let dragStartY = 0;
 
-  function updateBlockers() {
-    blockerRects = Array.from(document.querySelectorAll(blockerSelector))
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) =>
-        rect.width > 0 &&
-        rect.height > 0 &&
-        rect.bottom > 0 &&
-        rect.top < window.innerHeight &&
-        rect.right > 0 &&
-        rect.left < window.innerWidth
-      );
-  }
-
   function updateScroll() {
     const maximum = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
     targetScroll = window.scrollY / maximum;
-    updateBlockers();
   }
 
   window.addEventListener('scroll', updateScroll, { passive: true });
@@ -235,16 +240,16 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       }
       if (dragMoved) {
         targetManualRotation.y = THREE.MathUtils.euclideanModulo(
-          targetManualRotation.y + deltaX * 0.009 + Math.PI,
+          targetManualRotation.y + deltaX * 0.005 + Math.PI,
           Math.PI * 2
         ) - Math.PI;
         targetManualRotation.x = THREE.MathUtils.clamp(
-          targetManualRotation.x + deltaY * 0.008,
+          targetManualRotation.x + deltaY * 0.005,
           -1.25,
           1.25
         );
         targetManualRotation.z = THREE.MathUtils.clamp(
-          targetManualRotation.z + (deltaX - deltaY) * 0.0015,
+          targetManualRotation.z + (deltaX - deltaY) * 0.0008,
           -0.7,
           0.7
         );
@@ -256,7 +261,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   window.addEventListener('pointerdown', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    if (event.button !== 0 || (target && target.closest('a, button, input, textarea, select'))) return;
+    if (event.button !== 0 || (target && target.closest(
+      'a, button, input, textarea, select, main h1, main h2, main h3, main p, main li'
+    ))) return;
     if (!isOverTardigrade(event.clientX, event.clientY)) return;
 
     event.preventDefault();
@@ -297,67 +304,17 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     return Math.atan2(Math.sin(to - from), Math.cos(to - from));
   }
 
-  function clampScreenPoint(point, halfWidth, halfHeight) {
-    return {
-      x: THREE.MathUtils.clamp(point.x, halfWidth + 10, window.innerWidth - halfWidth - 10),
-      y: THREE.MathUtils.clamp(point.y, halfHeight + 10, window.innerHeight - halfHeight - 10),
-    };
+  function uprightHeadingAngle(x, y) {
+    const angle = Math.atan2(y, x);
+    return x < 0
+      ? angle + (angle >= 0 ? -Math.PI : Math.PI)
+      : angle;
   }
 
-  function overlapsText(point, halfWidth, halfHeight) {
-    return blockerRects.some((rect) =>
-      point.x + halfWidth > rect.left &&
-      point.x - halfWidth < rect.right &&
-      point.y + halfHeight > rect.top &&
-      point.y - halfHeight < rect.bottom
-    );
-  }
-
-  function avoidText(point, halfWidth, halfHeight) {
-    const origin = clampScreenPoint(point, halfWidth, halfHeight);
-    if (!overlapsText(origin, halfWidth, halfHeight)) return origin;
-
-    const collisions = blockerRects.filter((rect) =>
-      origin.x + halfWidth > rect.left &&
-      origin.x - halfWidth < rect.right &&
-      origin.y + halfHeight > rect.top &&
-      origin.y - halfHeight < rect.bottom
-    );
-    const candidates = [];
-    collisions.forEach((rect) => {
-      candidates.push(
-        { x: rect.left - halfWidth - 14, y: origin.y },
-        { x: rect.right + halfWidth + 14, y: origin.y },
-        { x: origin.x, y: rect.top - halfHeight - 14 },
-        { x: origin.x, y: rect.bottom + halfHeight + 14 }
-      );
-    });
-    candidates.push(
-      { x: halfWidth + 12, y: origin.y },
-      { x: window.innerWidth - halfWidth - 12, y: origin.y },
-      { x: origin.x, y: halfHeight + 12 },
-      { x: origin.x, y: window.innerHeight - halfHeight - 12 },
-      { x: halfWidth + 12, y: halfHeight + 12 },
-      { x: window.innerWidth - halfWidth - 12, y: halfHeight + 12 },
-      { x: halfWidth + 12, y: window.innerHeight - halfHeight - 12 },
-      { x: window.innerWidth - halfWidth - 12, y: window.innerHeight - halfHeight - 12 }
-    );
-
-    return candidates
-      .map((candidate) => clampScreenPoint(candidate, halfWidth, halfHeight))
-      .filter((candidate) => !overlapsText(candidate, halfWidth, halfHeight))
-      .sort((a, b) =>
-        Math.hypot(a.x - origin.x, a.y - origin.y) -
-        Math.hypot(b.x - origin.x, b.y - origin.y)
-      )[0] || null;
-  }
-
-  function screenToWorld(point, halfWidth, halfHeight) {
-    return new THREE.Vector3(
-      (point.x / window.innerWidth * 2 - 1) * halfWidth,
-      (1 - point.y / window.innerHeight * 2) * halfHeight,
-      0
-    );
+  function setFacingQuaternion(x, y, quaternion) {
+    screenTurn.setFromAxisAngle(screenNormal, uprightHeadingAngle(x, y));
+    quaternion.copy(screenTurn);
+    if (x < 0) quaternion.multiply(leftFacingTurn);
   }
 
   function worldToScreen(position, halfWidth, halfHeight) {
@@ -386,7 +343,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     const delta = Math.min(clock.getDelta(), 0.05);
     const time = clock.elapsedTime;
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-delta * 2.4));
-    smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 4.5));
+    smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7));
 
     if (mixer) mixer.update(delta);
 
@@ -397,84 +354,85 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       const travelRadius = Math.hypot(fittedDimensions.x, fittedDimensions.y) / 2;
       const safeX = Math.max(visibleHalfWidth - travelRadius - margin, 0);
       const safeY = Math.max(visibleHalfHeight - travelRadius - margin, 0);
-      const pointerSpeed = Math.hypot(
-        smoothPointer.x - previousPointer.x,
-        smoothPointer.y - previousPointer.y
-      ) / Math.max(delta, 0.001);
-      previousPointer.copy(smoothPointer);
-
-      const phase = time * 0.2 + smoothScroll * Math.PI * 2;
-      const orbitX = Math.cos(phase) * safeX * 0.82;
-      const orbitY = Math.sin(phase) * safeY * 0.74;
       const desiredX = dragPointerId === null
-        ? smoothPointer.x * safeX * 0.94 + orbitX * 0.06
+        ? smoothPointer.x * safeX
         : tardigrade.position.x;
       const desiredY = dragPointerId === null
-        ? smoothPointer.y * safeY * 0.94 + orbitY * 0.06
+        ? smoothPointer.y * safeY
         : tardigrade.position.y;
-      const desiredScreen = {
-        x: (desiredX / visibleHalfWidth + 1) * window.innerWidth / 2,
-        y: (1 - desiredY / visibleHalfHeight) * window.innerHeight / 2,
-      };
-      const halfWidthPixels = travelRadius / visibleHalfWidth * window.innerWidth / 2;
-      const halfHeightPixels = travelRadius / visibleHalfHeight * window.innerHeight / 2;
-      const safeScreen = avoidText(desiredScreen, halfWidthPixels, halfHeightPixels) ||
-        clampScreenPoint(desiredScreen, halfWidthPixels, halfHeightPixels);
-
       tardigrade.visible = true;
-      if (safeScreen) {
-        const adjustedTarget = screenToWorld(safeScreen, visibleHalfWidth, visibleHalfHeight);
-        targetPosition.copy(adjustedTarget);
-        const followSpeed = 1 - Math.exp(-delta * (4.2 + Math.min(pointerSpeed, 2) * 1.8));
-        const previousX = tardigrade.position.x;
-        const previousY = tardigrade.position.y;
-        tardigrade.position.lerp(targetPosition, followSpeed);
-        const currentScreen = worldToScreen(tardigrade.position, visibleHalfWidth, visibleHalfHeight);
-        if (overlapsText(currentScreen, halfWidthPixels, halfHeightPixels)) {
-          const clearCurrent = avoidText(currentScreen, halfWidthPixels, halfHeightPixels);
-          if (clearCurrent) {
-            tardigrade.position.copy(screenToWorld(clearCurrent, visibleHalfWidth, visibleHalfHeight));
-          } else {
-            tardigrade.position.copy(adjustedTarget);
-          }
+      targetPosition.set(desiredX, desiredY, 0);
+      const followSpeed = 1 - Math.exp(-delta * 0.42);
+      const previousX = tardigrade.position.x;
+      const previousY = tardigrade.position.y;
+      tardigrade.position.lerp(targetPosition, followSpeed);
+
+      const movementX = tardigrade.position.x - previousX;
+      const movementY = tardigrade.position.y - previousY;
+      if (Math.hypot(movementX, movementY) > 0.00001) {
+        headingDirection.set(movementX, movementY).normalize();
+        setFacingQuaternion(
+          headingDirection.x,
+          headingDirection.y,
+          targetHeadingQuaternion
+        );
+
+        if (
+          hasHeading &&
+          !turningOutward &&
+          headingDirection.dot(previousHeadingDirection) < -0.35
+        ) {
+          const previousAngle = uprightHeadingAngle(
+            previousHeadingDirection.x,
+            previousHeadingDirection.y
+          );
+          screenTurn.setFromAxisAngle(screenNormal, previousAngle);
+          outwardTurnQuaternion.copy(screenTurn).multiply(depthTurn);
+          turningOutward = true;
+          turnPhase = 0;
         }
 
-        const movementX = tardigrade.position.x - previousX;
-        const movementY = tardigrade.position.y - previousY;
-        let heading = Math.hypot(movementX, movementY) > 0.00001
-          ? Math.atan2(movementY, movementX)
-          : tardigrade.rotation.z;
-        const edgeRangeX = Math.min(safeX, Math.max(fittedDimensions.x * 0.55, safeX * 0.16));
-        const edgeRangeY = Math.min(safeY, Math.max(fittedDimensions.y * 0.55, safeY * 0.16));
-        const edgeTurnX = safeX > 0
-          ? THREE.MathUtils.smoothstep(Math.abs(tardigrade.position.x), safeX - edgeRangeX, safeX)
-          : 0;
-        const edgeTurnY = safeY > 0
-          ? THREE.MathUtils.smoothstep(Math.abs(tardigrade.position.y), safeY - edgeRangeY, safeY)
-          : 0;
-        const inwardX = -Math.sign(tardigrade.position.x) * edgeTurnX;
-        const inwardY = -Math.sign(tardigrade.position.y) * edgeTurnY;
-        const edgeTurn = Math.max(edgeTurnX, edgeTurnY);
-        if (edgeTurn > 0) {
-          heading += angleDifference(heading, Math.atan2(inwardY, inwardX)) * edgeTurn;
-        }
-
-        tardigrade.rotation.z += angleDifference(tardigrade.rotation.z, heading) *
-          (1 - Math.exp(-delta * (2 + edgeTurn * 3)));
-        tardigrade.rotation.x = Math.sin(time * 0.48) * 0.018;
-        tardigrade.rotation.y = Math.cos(time * 0.42) * 0.024;
-        interactiveRotation.rotation.x += (
-          targetManualRotation.x + Math.sin(time * 0.52) * 0.018 - interactiveRotation.rotation.x
-        ) * (1 - Math.exp(-delta * 2.4));
-        interactiveRotation.rotation.y += angleDifference(
-          interactiveRotation.rotation.y,
-          targetManualRotation.y + Math.sin(time * 0.37) * 0.02
-        ) * (1 - Math.exp(-delta * 2.4));
-        interactiveRotation.rotation.z += (
-          targetManualRotation.z + Math.cos(time * 0.45) * 0.012 - interactiveRotation.rotation.z
-        ) * (1 - Math.exp(-delta * 2.4));
-        tardigrade.position.z = Math.sin(time * 1.4) * 0.035;
+        previousHeadingDirection.copy(headingDirection);
+        hasHeading = true;
       }
+
+      if (turningOutward) {
+        const turnTarget = turnPhase === 0
+          ? outwardTurnQuaternion
+          : targetHeadingQuaternion;
+        movementOrientation.quaternion.slerp(
+          turnTarget,
+          1 - Math.exp(-delta * 1.25)
+        );
+        if (turnPhase === 0 && movementOrientation.quaternion.angleTo(outwardTurnQuaternion) < 0.06) {
+          turnPhase = 1;
+        } else if (
+          turnPhase === 1 &&
+          movementOrientation.quaternion.angleTo(targetHeadingQuaternion) < 0.06
+        ) {
+          turningOutward = false;
+        }
+      } else if (hasHeading) {
+        movementOrientation.quaternion.slerp(
+          targetHeadingQuaternion,
+          1 - Math.exp(-delta * 0.62)
+        );
+      }
+
+      tardigrade.rotation.x = Math.sin(time * 0.24) * 0.008;
+      tardigrade.rotation.y = Math.cos(time * 0.21) * 0.01;
+      tardigrade.rotation.z = Math.sin(time * 0.18) * 0.006;
+      interactiveRotation.rotation.x += (
+        targetManualRotation.x + Math.sin(time * 0.26) * 0.006 - interactiveRotation.rotation.x
+      ) * (1 - Math.exp(-delta * 1.1));
+      interactiveRotation.rotation.y += angleDifference(
+        interactiveRotation.rotation.y,
+        targetManualRotation.y + Math.sin(time * 0.19) * 0.006
+      ) * (1 - Math.exp(-delta * 1.1));
+      interactiveRotation.rotation.z += (
+        targetManualRotation.z + Math.cos(time * 0.22) * 0.004 - interactiveRotation.rotation.z
+      ) * (1 - Math.exp(-delta * 1.1));
+      tardigrade.position.z = Math.sin(time * 0.7) * 0.018;
     }
 
     const warmShift = THREE.MathUtils.smoothstep(smoothScroll, 0.58, 1);
