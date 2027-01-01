@@ -7,6 +7,11 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   const modelUrl = canvas.dataset.model;
   const footerMode = canvas.dataset.mode === 'footer';
+  const welcomeArrival = document.body.classList.contains('home-page') && !footerMode;
+  const pageStartedAt = performance.now();
+  const arrivalDelay = 7000;
+  const arrivalDuration = 10000;
+  const welcomeMessageDelay = 5000;
   if (!modelUrl) {
     document.body.classList.add('no-tardigrade-model');
     console.error('Falta indicar el archivo GLB en data-model del canvas.');
@@ -496,8 +501,16 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       movementOrientation.rotation.set(0, 0, Math.PI / 2);
       interactiveRotation.rotation.set(0, 0, 0);
     }
-    tardigrade.visible = true;
-    if (!footerMode) {
+    if (welcomeArrival) {
+      const playBounds = getWorldViewportBounds(projectedModelRadius() + 0.08);
+      arrivalStartTimestamp = Math.max(arrivalStartTimestamp, performance.now());
+      arrivalStartY = playBounds.minY - projectedModelRadius() * 1.5;
+      tardigrade.position.set(0, arrivalStartY, 0);
+      tardigrade.visible = false;
+    } else {
+      tardigrade.visible = !tardigradeHidden;
+    }
+    if (!footerMode && !welcomeArrival) {
       confineMobileModel();
       mobileSwimTarget.set(tardigrade.position.x, tardigrade.position.y);
       mobileSwimTimer = 0.8 + Math.random() * 1.2;
@@ -577,6 +590,12 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let touchDragOffsetX = 0;
   let touchDragOffsetY = 0;
   let mobileSwimTimer = 0;
+  let arrivalStartTimestamp = pageStartedAt + arrivalDelay;
+  let arrivalStartY = 0;
+  let arrivalVisibleAt = null;
+  let arrivalComplete = !welcomeArrival;
+  let welcomeBubbleShown = false;
+  let tardigradeHidden = false;
   let previousScrollY = window.scrollY;
 
   function updateScroll() {
@@ -925,38 +944,22 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     {
       copy: '¿Sabías que no todos nosotros parecemos ositos de agua? Nuestras formas, patas y garras pueden ser muy distintas.',
     },
+    {
+      copy: 'Si quieres aprender más, anímate a tomar el curso. Serán 8 horas de mucho aprendizaje.',
+    },
   ];
   const factBubble = document.getElementById('tardigrade-fact-bubble');
   const factCopy = document.getElementById('tardigrade-fact-copy');
+  const factEnding = document.getElementById('tardigrade-fact-ending');
   const factDismiss = document.getElementById('tardigrade-fact-dismiss');
   const factClose = document.getElementById('tardigrade-fact-close');
-  const factMore = document.getElementById('tardigrade-fact-more');
-  const factDismissStorageKey = 'euplotes-hide-tardigrade-facts';
+  const hiddenTardigradeIcon = document.getElementById('tardigrade-hidden-icon');
   let currentFactIndex = 0;
-
-  function factsAreDismissed() {
-    try {
-      return window.localStorage.getItem(factDismissStorageKey) === 'true';
-    } catch (error) {
-      console.error('No se pudo leer la preferencia de datos del tardígrado.', error);
-      return false;
-    }
-  }
-
-  function saveFactDismissal() {
-    try {
-      if (factDismiss.checked) {
-        window.localStorage.setItem(factDismissStorageKey, 'true');
-      } else {
-        window.localStorage.removeItem(factDismissStorageKey);
-      }
-    } catch (error) {
-      console.error('No se pudo guardar la preferencia de datos del tardígrado.', error);
-    }
-  }
+  let welcomeBubbleOpen = false;
 
   function renderTardigradeFact() {
     factCopy.textContent = tardigradeFacts[currentFactIndex].copy;
+    if (factEnding) factEnding.textContent = '';
   }
 
   function updateFactBubblePosition() {
@@ -1008,38 +1011,77 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       !factBubble ||
       !factCopy ||
       !factDismiss ||
-      !factMore ||
       !factClose ||
-      !factBubble.hidden ||
-      factsAreDismissed()
+      !factBubble.hidden
     ) return;
 
     factDismiss.checked = false;
-    factMore.checked = false;
     renderTardigradeFact();
+    factBubble.hidden = false;
+    updateFactBubblePosition();
+  }
+
+  function openWelcomeBubble() {
+    if (
+      !factBubble ||
+      !factCopy ||
+      !factEnding ||
+      !factDismiss ||
+      !factBubble.hidden
+    ) return;
+
+    factDismiss.checked = false;
+    factCopy.textContent = 'Hola, soy Tardi, el tardígrado, aunque algunos me llaman oso de agua por mi forma de caminar. Estaré aquí acompañándote, pero puedes moverme cuando quieras. Si me das un toque, te contaré datos';
+    factEnding.textContent = 'interesantes.';
+    welcomeBubbleOpen = true;
     factBubble.hidden = false;
     updateFactBubblePosition();
   }
 
   function closeFactBubble() {
     if (!factBubble || factBubble.hidden || !factDismiss) return;
-    saveFactDismissal();
     factBubble.hidden = true;
+    welcomeBubbleOpen = false;
+  }
+
+  function hideTardigrade() {
+    tardigradeHidden = true;
+    tardigrade.visible = false;
+    if (hiddenTardigradeIcon) hiddenTardigradeIcon.hidden = false;
+    closeFactBubble();
   }
 
   function handleTardigradeTap() {
+    if (factBubble && !factBubble.hidden) {
+      if (!welcomeBubbleOpen) {
+        currentFactIndex = (currentFactIndex + 1) % tardigradeFacts.length;
+      }
+      welcomeBubbleOpen = false;
+      renderTardigradeFact();
+      updateFactBubblePosition();
+      return;
+    }
     openFactBubble();
   }
 
-  if (factBubble && factClose && factDismiss && factMore) {
+  if (factBubble && factClose && factDismiss) {
     factClose.addEventListener('click', closeFactBubble);
-    factMore.addEventListener('change', () => {
-      if (!factMore.checked) return;
-      currentFactIndex = (currentFactIndex + 1) % tardigradeFacts.length;
-      closeFactBubble();
+    factDismiss.addEventListener('change', () => {
+      if (factDismiss.checked) hideTardigrade();
     });
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeFactBubble();
+    });
+  }
+  if (hiddenTardigradeIcon) {
+    hiddenTardigradeIcon.addEventListener('click', () => {
+      tardigradeHidden = false;
+      tardigrade.visible = true;
+      hiddenTardigradeIcon.hidden = true;
+      if (mobileViewport.matches) {
+        mobileSwimTarget.set(tardigrade.position.x, tardigrade.position.y);
+        mobileSwimTimer = 0.8 + Math.random() * 1.2;
+      }
     });
   }
 
@@ -1067,8 +1109,38 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       const playBounds = getWorldViewportBounds(projectedModelRadius() + 0.08);
       const wasX = tardigrade.position.x;
       const wasY = tardigrade.position.y;
-      tardigrade.visible = true;
-      if (mobileViewport.matches) {
+      if (welcomeArrival && !arrivalComplete) {
+        const now = performance.now();
+        const arrivalProgress = THREE.MathUtils.clamp(
+          (now - arrivalStartTimestamp) / arrivalDuration,
+          0,
+          1
+        );
+        tardigrade.visible = arrivalProgress > 0 && !tardigradeHidden;
+        if (arrivalProgress > 0 && arrivalVisibleAt === null) {
+          arrivalVisibleAt = now;
+        }
+        const easedProgress = arrivalProgress * arrivalProgress *
+          (3 - 2 * arrivalProgress);
+        tardigrade.position.x = 0;
+        tardigrade.position.y = THREE.MathUtils.lerp(arrivalStartY, 0, easedProgress);
+        if (
+          !welcomeBubbleShown &&
+          arrivalVisibleAt !== null &&
+          now - arrivalVisibleAt >= welcomeMessageDelay
+        ) {
+          welcomeBubbleShown = true;
+          openWelcomeBubble();
+        }
+        if (arrivalProgress >= 1) {
+          arrivalComplete = true;
+          mobileSwimTarget.set(tardigrade.position.x, tardigrade.position.y);
+          mobileSwimTimer = 0.8 + Math.random() * 1.2;
+        }
+      } else {
+        tardigrade.visible = !tardigradeHidden;
+      }
+      if (arrivalComplete && mobileViewport.matches) {
         if (!touchDragging) {
           tardigrade.position.x += mobileVelocity.x * delta;
           tardigrade.position.y += mobileVelocity.y * delta;

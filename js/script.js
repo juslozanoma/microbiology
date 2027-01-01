@@ -1,3 +1,49 @@
+const brandLogo = document.getElementById('nav-brand-image');
+const brandEFlyer = document.getElementById('brand-e-flyer');
+
+if (brandLogo && brandEFlyer) {
+  function finishBrandIntro() {
+    brandLogo.src = 'images/1.png';
+    brandEFlyer.hidden = true;
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    finishBrandIntro();
+  } else {
+    const startedAt = performance.now();
+    const duration = 5000;
+    brandEFlyer.hidden = false;
+
+    function animateBrandE(now) {
+      const progress = Math.min((now - startedAt) / duration, 1);
+      const logoBounds = brandLogo.getBoundingClientRect();
+      const targetX = logoBounds.left + logoBounds.width * 0.815;
+      const targetY = logoBounds.top + logoBounds.height / 2;
+      const startX = window.innerWidth + 36;
+      const startY = window.innerHeight + 36;
+      const easedProgress = 1 - (1 - progress) ** 3;
+      const x = startX + (targetX - startX) * easedProgress +
+        Math.sin(progress * Math.PI * 8) * (1 - progress) * 18;
+      const y = startY + (targetY - startY) * easedProgress +
+        Math.sin(progress * Math.PI * 12) * (1 - progress) * 24 +
+        Math.sin(progress * Math.PI * 23) * (1 - progress) * 8;
+      const angle = Math.sin(progress * Math.PI * 12) * (1 - progress) * 28;
+
+      brandEFlyer.style.left = `${x}px`;
+      brandEFlyer.style.top = `${y}px`;
+      brandEFlyer.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+
+      if (progress < 1) {
+        window.requestAnimationFrame(animateBrandE);
+      } else {
+        finishBrandIntro();
+      }
+    }
+
+    window.requestAnimationFrame(animateBrandE);
+  }
+}
+
 const revealElements = document.querySelectorAll('.reveal');
 
 if ('IntersectionObserver' in window) {

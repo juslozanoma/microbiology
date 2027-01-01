@@ -23,13 +23,26 @@
 
   <header class="navbar">
     <a class="nav-brand" href="index.html">
-      <img src="images/euplotes.webp" alt="Euplotes" />
+      <img
+        class="nav-brand-image"
+        id="nav-brand-image"
+        src="images/2.png"
+        alt="Euplotes"
+      />
     </a>
     <nav class="nav-links" aria-label="Navegación principal">
-      <a href="sobre-mi.html">Sobre el profe</a>
+      <a class="nav-about" href="sobre-mi.html">Sobre el profe</a>
       <a class="btn-nav" href="precios.html">Precios</a>
     </nav>
   </header>
+  <img
+    class="brand-e-flyer"
+    id="brand-e-flyer"
+    src="images/e%20ondulante%20transparente.gif"
+    alt=""
+    aria-hidden="true"
+    hidden
+  />
 
   <main>
     <div id="agua" class="water-world">
@@ -66,11 +79,6 @@
               Tardígrados, ciliados, rotíferos, amebas y algas: exploraremos
               cómo viven, cómo se mueven y qué papel cumplen en los ecosistemas.
             </p>
-            <ul class="card-list">
-              <li>Formas y movimientos microscópicos.</li>
-              <li>Diversidad de vida en el agua dulce.</li>
-              <li>Claves para observar con curiosidad.</li>
-            </ul>
           </article>
 
           <article class="glass-card">
@@ -79,11 +87,6 @@
               Practica con microscopios, sigue organismos vivos y aprende a
               enfocar, fotografiar e identificar lo que encuentres.
             </p>
-            <ul class="card-list">
-              <li>Observación de muestras reales.</li>
-              <li>Primeras fotografías microscópicas.</li>
-              <li>Identificación guiada de organismos.</li>
-            </ul>
           </article>
         </div>
       </section>
@@ -97,6 +100,7 @@
           Cada muestra revela un pequeño ecosistema. Con paciencia y una mirada
           atenta, lo cotidiano se convierte en una expedición científica.
         </p>
+        <a class="btn-primary micro-world-link" href="sobre-mi.html">Conocer más sobre el profe</a>
       </div>
     </section>
   </main>
@@ -107,18 +111,27 @@
 
   <aside class="tardigrade-fact-bubble" id="tardigrade-fact-bubble" role="status" aria-live="polite" aria-atomic="true" hidden>
     <button class="fact-bubble-close" id="tardigrade-fact-close" type="button" aria-label="Cerrar">&times;</button>
-    <p class="fact-bubble-copy" id="tardigrade-fact-copy"></p>
-    <div class="fact-bubble-actions">
-      <label class="fact-bubble-preference">
-        <input type="checkbox" id="tardigrade-fact-dismiss" />
-        <span>No mostrar de nuevo</span>
-      </label>
-      <label class="fact-bubble-more">
-        <input type="checkbox" id="tardigrade-fact-more" />
-        <span>Quiero aprender más</span>
-      </label>
+    <div class="fact-bubble-message">
+      <p class="fact-bubble-copy" id="tardigrade-fact-copy"></p>
+      <span class="fact-bubble-ending">
+        <span id="tardigrade-fact-ending"></span>
+        <label class="fact-bubble-preference">
+          <input type="checkbox" id="tardigrade-fact-dismiss" />
+          <span>Ocultar</span>
+        </label>
+      </span>
     </div>
+    <p class="fact-bubble-hint">Si quieres aprender más puedes darme otro toque.</p>
   </aside>
+  <button
+    class="tardigrade-hidden-icon"
+    id="tardigrade-hidden-icon"
+    type="button"
+    aria-label="Mostrar a Tardi"
+    hidden
+  >
+    <img src="images/tardi.svg" alt="" aria-hidden="true" />
+  </button>
 
   <script type="module" src="js/underwater-bg.js"></script>
   <script type="module" src="js/tardigrade-guide.js"></script>
