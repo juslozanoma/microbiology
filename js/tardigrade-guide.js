@@ -497,7 +497,11 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       interactiveRotation.rotation.set(0, 0, 0);
     }
     tardigrade.visible = true;
-    if (!footerMode) confineMobileModel();
+    if (!footerMode) {
+      confineMobileModel();
+      mobileSwimTarget.set(tardigrade.position.x, tardigrade.position.y);
+      mobileSwimTimer = 0.8 + Math.random() * 1.2;
+    }
 
     if (gltf.animations.length) {
       mixer = new THREE.AnimationMixer(asset);
@@ -535,6 +539,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const previousHeadingDirection = new THREE.Vector2();
   const targetPosition = new THREE.Vector3();
   const mobileVelocity = new THREE.Vector2();
+  const mobileSwimTarget = new THREE.Vector2();
   const touchWorldPosition = new THREE.Vector2();
   const touchClampedPosition = new THREE.Vector2();
   const targetManualRotation = new THREE.Vector3();
@@ -571,6 +576,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let touchLastTime = 0;
   let touchDragOffsetX = 0;
   let touchDragOffsetY = 0;
+  let mobileSwimTimer = 0;
   let previousScrollY = window.scrollY;
 
   function updateScroll() {
@@ -733,6 +739,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
     if (touchDragging && !touchMoved) {
       handleTardigradeTap();
+    } else if (touchMoved) {
+      mobileSwimTarget.set(tardigrade.position.x, tardigrade.position.y);
+      mobileSwimTimer = 0.8 + Math.random() * 1.2;
     }
     touchDragging = false;
     activeTouchIdentifier = null;
@@ -1043,11 +1052,11 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     const slowFactor = mobileViewport.matches ? 0.4 : reducedMotion.matches ? 0.65 : 1;
     proceduralLegRigs.forEach(({ uniforms }) => {
       uniforms.uLegTime.value = time;
-      uniforms.uLegFrequency.value = footerMode ? 0 : (mobileViewport.matches ? 2.5 : 2.8) *
+      uniforms.uLegFrequency.value = footerMode ? 0 : (mobileViewport.matches ? 2 : 2.8) *
         (reducedMotion.matches ? 0.8 : 1);
       uniforms.uLegAmplitude.value = footerMode
         ? 0
-        : reducedMotion.matches ? 0.24 : 0.3;
+        : reducedMotion.matches ? 0.24 : mobileViewport.matches ? 0.36 : 0.3;
     });
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-delta * 2.4));
     smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7 * slowFactor));
@@ -1078,6 +1087,36 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
             mobileVelocity.y = -Math.abs(mobileVelocity.y) * 0.18;
           }
           mobileVelocity.multiplyScalar(Math.exp(-delta * 5));
+
+          mobileSwimTimer -= delta;
+          let swimX = mobileSwimTarget.x - tardigrade.position.x;
+          let swimY = mobileSwimTarget.y - tardigrade.position.y;
+          let swimDistance = Math.hypot(swimX, swimY);
+          if (mobileSwimTimer <= 0 || swimDistance < 0.08) {
+            const rangeX = Math.min(0.9, (playBounds.maxX - playBounds.minX) * 0.35);
+            const rangeY = Math.min(0.75, (playBounds.maxY - playBounds.minY) * 0.3);
+            mobileSwimTarget.set(
+              THREE.MathUtils.clamp(
+                tardigrade.position.x + (Math.random() * 2 - 1) * rangeX,
+                playBounds.minX,
+                playBounds.maxX
+              ),
+              THREE.MathUtils.clamp(
+                tardigrade.position.y + (Math.random() * 2 - 1) * rangeY,
+                playBounds.minY,
+                playBounds.maxY
+              )
+            );
+            mobileSwimTimer = 2.5 + Math.random() * 2.5;
+            swimX = mobileSwimTarget.x - tardigrade.position.x;
+            swimY = mobileSwimTarget.y - tardigrade.position.y;
+            swimDistance = Math.hypot(swimX, swimY);
+          }
+          if (swimDistance > 0.0001) {
+            const swimStep = Math.min(swimDistance, delta * 0.14);
+            tardigrade.position.x += swimX / swimDistance * swimStep;
+            tardigrade.position.y += swimY / swimDistance * swimStep;
+          }
         }
       } else {
         const desiredX = dragPointerId === null
