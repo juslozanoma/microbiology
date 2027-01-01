@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Conoce la trayectoria científica, experiencia en divulgación y fotografía de naturaleza de Sebastián Lozano Martínez." />
+  <title>Sobre mí | Mundos Invisibles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <a class="nav-brand" href="index.html">Mundos <span>Invisibles</span></a>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="index.html">Microorganismos</a>
+      <a href="sobre-mi.html" aria-current="page">Sobre mí</a>
+      <a class="btn-nav" href="precios.html">Precios</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="story-hero">
+      <div class="section-container story-hero-grid">
+        <div class="story-copy">
+          <span class="badge">Ciencia · territorio · divulgación</span>
+          <h1>Una trayectoria guiada por la curiosidad</h1>
+          <p>
+            Soy Sebastián Lozano Martínez, biólogo en formación, fotógrafo de
+            naturaleza y divulgador científico. Me apasiona acercar la ciencia
+            a personas de todas las edades.
+          </p>
+          <a class="btn-primary" href="#trayectoria">Conoce mi trayectoria</a>
+        </div>
+        <figure class="story-portrait">
+          <img src="images/WhatsApp Image 2023-05-18 at 10.56.24 AM.jpeg" alt="Sebastián en una salida de exploración en la Amazonía" />
+          <figcaption>Exploración de campo y fotografía de naturaleza</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="trayectoria" class="trajectory-section">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="eyebrow">Mi camino</span>
+          <h2>Biología dentro y fuera del laboratorio</h2>
+          <p>Una trayectoria que conecta la observación, el territorio y la comunicación de la ciencia.</p>
+        </div>
+
+        <div class="trajectory-grid">
+          <article class="trajectory-card">
+            <span class="trajectory-mark">01</span>
+            <h3>Formación en Biología</h3>
+            <p>
+              Estudiante de últimos semestres de Biología en la Universidad
+              Nacional de Colombia, con interés en protozoos, algas marinas y hongos.
+            </p>
+          </article>
+          <article class="trajectory-card">
+            <span class="trajectory-mark">02</span>
+            <h3>Ciencia para compartir</h3>
+            <p>
+              Más de 12 años de experiencia en divulgación científica para
+              niños, jóvenes y adultos, con actividades claras y participativas.
+            </p>
+          </article>
+          <article class="trajectory-card">
+            <span class="trajectory-mark">03</span>
+            <h3>Cielos y naturaleza</h3>
+            <p>
+              Fui director del Observatorio Astronómico de la Tatacoa. La
+              fotografía de naturaleza, las aves y la astronomía también hacen
+              parte de mi trabajo de campo.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="fotografia" class="gallery-section">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="eyebrow">Registro de campo</span>
+          <h2>Fotografía de naturaleza</h2>
+          <p>Aves, paisajes, agua y vida silvestre observados durante mis recorridos.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="gallery-item">
+            <img src="fotos/insget.net_1790384084940.webp" alt="Pericos en vuelo" loading="lazy" />
+            <figcaption>Pericos en vuelo</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="fotos/insget.net_1790384109050.webp" alt="Atardecer naranja sobre las montañas" loading="lazy" />
+            <figcaption>Atardecer en la montaña</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="fotos/insget.net_1790384125034.webp" alt="Arcoíris de colores en el cielo" loading="lazy" />
+            <figcaption>Color y luz en el cielo</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="fotos/insget.net_1790384155666.jpg" alt="Cascada entre la vegetación del bosque" loading="lazy" />
+            <figcaption>Cascada en el bosque</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="fotos/insget.net_1790384188258.jpg" alt="Águila pescadora volando sobre el agua" loading="lazy" />
+            <figcaption>Águila pescadora</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="fotos/insget.net_1790384205074.jpg" alt="Mono tití entre las ramas" loading="lazy" />
+            <figcaption>Mono tití en su hábitat</figcaption>
+          </figure>
+          <figure class="gallery-item gallery-wide">
+            <img src="fotos/insget.net_1790391168251.jpg" alt="Relámpago sobre las montañas durante una tormenta" loading="lazy" />
+            <figcaption>Tormenta sobre las montañas</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Sebastián Lozano Martínez · Biología, fotografía y divulgación científica</p>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotografía ampliada" aria-hidden="true">
+    <button class="lightbox-close" id="lightbox-close" aria-label="Cerrar">&times;</button>
+    <img src="" alt="" id="lightbox-img" />
+  </div>
+
+  <script src="js/script.js" defer></script>
+</body>
+</html>

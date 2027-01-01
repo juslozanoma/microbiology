@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explora los microorganismos de agua dulce y descubre la vida que habita en una gota." />
+  <title>Mundos Invisibles | Microorganismos de agua dulce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="home-page">
+  <canvas id="underwater-bg" aria-hidden="true"></canvas>
+  <canvas id="tardigrade-guide" aria-hidden="true"></canvas>
+
+  <header class="navbar">
+    <a class="nav-brand" href="index.html">Mundos <span>Invisibles</span></a>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="index.html" aria-current="page">Microorganismos</a>
+      <a href="sobre-mi.html">Sobre mí</a>
+      <a class="btn-nav" href="precios.html">Precios</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="agua" class="water-world">
+      <section class="hero">
+        <div class="hero-content">
+          <span class="badge">Un mundo entero en una gota</span>
+          <h1>La vida oculta del agua dulce</h1>
+          <p>
+            Al mirar una gota al microscopio, aparece un universo de formas,
+            movimientos y seres extraordinarios. Ven a descubrirlo.
+          </p>
+          <div class="hero-actions">
+            <a href="#exploracion" class="btn-primary">Explorar una gota</a>
+            <a href="#jornadas" class="btn-secondary">Conocer la experiencia</a>
+          </div>
+        </div>
+        <a class="scroll-hint" href="#jornadas" aria-label="Desplazarse para explorar">
+          <span>Sumérgete</span>
+          <span class="scroll-arrow" aria-hidden="true">↓</span>
+        </a>
+      </section>
+
+      <section id="jornadas" class="section-container">
+        <div class="section-header">
+          <span class="eyebrow">Observar · comprender · descubrir</span>
+          <h2>Una experiencia para mirar de cerca</h2>
+          <p>Aprende sobre los habitantes del agua dulce y obsérvalos en muestras reales.</p>
+        </div>
+
+        <div class="cards-grid">
+          <article class="glass-card">
+            <span class="card-number">01</span>
+            <h3>Conoce a los habitantes del agua</h3>
+            <p>
+              Tardígrados, ciliados, rotíferos, amebas y algas: exploraremos
+              cómo viven, cómo se mueven y qué papel cumplen en los ecosistemas.
+            </p>
+            <ul class="card-list">
+              <li>Formas y movimientos microscópicos.</li>
+              <li>Diversidad de vida en el agua dulce.</li>
+              <li>Claves para observar con curiosidad.</li>
+            </ul>
+          </article>
+
+          <article class="glass-card">
+            <span class="card-number">02</span>
+            <h3>Observa con tus propios ojos</h3>
+            <p>
+              Practica con microscopios, sigue organismos vivos y aprende a
+              enfocar, fotografiar e identificar lo que encuentres.
+            </p>
+            <ul class="card-list">
+              <li>Observación de muestras reales.</li>
+              <li>Primeras fotografías microscópicas.</li>
+              <li>Identificación guiada de organismos.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section id="exploracion" class="specimen-section">
+      <div class="section-container">
+        <div class="section-header specimen-heading">
+          <span class="badge">Una gota, un universo</span>
+          <h2>Del microscopio a la lupa</h2>
+          <p>Desplázate para observar algunos de los seres que habitan el agua dulce.</p>
+        </div>
+
+        <div class="specimen-explorer">
+          <div class="specimen-stories">
+            <figure class="microscope-card">
+              <img src="images/Gemini_Generated_Image_2da576360a7ee0de.png" alt="Ilustración de un microscopio observando microorganismos" />
+            </figure>
+
+            <article class="specimen-step" data-specimen-src="images/tardigrado.jpeg" data-specimen-alt="Tardígrado observado al microscopio">
+              <span class="specimen-index">01 / 03</span>
+              <h3>Tardígrado</h3>
+              <p>Un diminuto caminante de ocho patas, visible en muestras de musgo y agua dulce.</p>
+            </article>
+
+            <article class="specimen-step" data-specimen-src="images/ciliado.jpeg" data-specimen-alt="Ciliado observado al microscopio en una muestra de agua">
+              <span class="specimen-index">02 / 03</span>
+              <h3>Ciliado</h3>
+              <p>Sus cilios le permiten desplazarse y explorar el mundo microscópico que lo rodea.</p>
+            </article>
+
+            <article class="specimen-step" data-specimen-src="images/rotifero.jpeg" data-specimen-alt="Rotífero y otros microorganismos observados al microscopio">
+              <span class="specimen-index">03 / 03</span>
+              <h3>Rotífero</h3>
+              <p>Un pequeño animal acuático que filtra partículas con su corona de cilios.</p>
+            </article>
+          </div>
+
+          <div class="specimen-visual" aria-label="Lupa con fotografía microscópica">
+            <figure class="magnifier-art">
+              <img class="magnifier-illustration" src="images/Gemini_Generated_Image_421be2ec40dec6ed.png" alt="" />
+              <div class="magnifier-window">
+                <img id="specimen-photo" src="images/tardigrado.jpeg" alt="Tardígrado observado al microscopio" />
+              </div>
+            </figure>
+            <p class="magnifier-caption">Vidas diminutas, observadas de cerca</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="micro-world-note">
+      <div class="section-container">
+        <span class="eyebrow">El agua está llena de vida</span>
+        <h2>Una invitación a observar lo invisible</h2>
+        <p>
+          Cada muestra revela un pequeño ecosistema. Con paciencia y una mirada
+          atenta, lo cotidiano se convierte en una expedición científica.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Mundos Invisibles · Exploración de microorganismos de agua dulce</p>
+  </footer>
+
+  <script type="module" src="js/underwater-bg.js"></script>
+  <script type="module" src="js/tardigrade-guide.js"></script>
+  <script src="js/script.js" defer></script>
+</body>
+</html>
