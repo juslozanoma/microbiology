@@ -115,6 +115,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let fittedDimensions = new THREE.Vector3(1.4, 0.8, 0.5);
   let modelScale = 1;
   let mixer = null;
+  const proceduralLegRigs = [];
   const loader = new GLTFLoader();
 
   function targetLength() {
@@ -129,6 +130,215 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     ) / (2 * originalDimensions.x);
     const fitLimit = Math.min(halfWidth, halfHeight) / (radiusPerUnit + 0.08);
     return Math.min(1.14, fitLimit);
+  }
+
+  function createProceduralLegRig(mesh) {
+    const geometry = mesh.geometry.clone();
+    const position = geometry.getAttribute('position');
+    if (!position) return null;
+
+    geometry.computeBoundingBox();
+    const bounds = geometry.boundingBox;
+    const minimum = [bounds.min.x, bounds.min.y, bounds.min.z];
+    const maximum = [bounds.max.x, bounds.max.y, bounds.max.z];
+    const dimensions = maximum.map((value, axis) => value - minimum[axis]);
+    const longitudinalAxis = dimensions.indexOf(Math.max(...dimensions));
+    const crossAxes = [0, 1, 2]
+      .filter((axis) => axis !== longitudinalAxis)
+      .sort((a, b) => dimensions[a] - dimensions[b]);
+    const ventralAxis = crossAxes[0];
+    const lateralAxis = crossAxes[1];
+    const center = minimum.map((value, axis) => (value + maximum[axis]) / 2);
+    const longitudinalLength = dimensions[longitudinalAxis];
+    const ventralSpan = dimensions[ventralAxis];
+    const lateralSpan = dimensions[lateralAxis];
+    const stations = [0.16, 0.38, 0.62, 0.83];
+
+    if (longitudinalLength <= 0 || ventralSpan <= 0 || lateralSpan <= 0) {
+      geometry.dispose();
+      return null;
+    }
+
+    const bones = [];
+    stations.forEach((station, pair) => {
+      [-1, 1].forEach((side) => {
+        const root = center.slice();
+        root[longitudinalAxis] = minimum[longitudinalAxis] + longitudinalLength * station;
+        root[ventralAxis] = center[ventralAxis] - ventralSpan * 0.08;
+        root[lateralAxis] = center[lateralAxis] + side * lateralSpan * 0.12;
+
+        const tip = root.slice();
+        tip[longitudinalAxis] += side * longitudinalLength * 0.018;
+        tip[ventralAxis] = minimum[ventralAxis] + ventralSpan * 0.06;
+        tip[lateralAxis] = center[lateralAxis] + side * lateralSpan * 0.34;
+        const direction = tip.map((value, axis) => value - root[axis]);
+        const lengthSquared = direction.reduce((sum, value) => sum + value * value, 0);
+        bones.push({
+          root,
+          direction,
+          lengthSquared,
+          phase: pair * 1.1 + (side > 0 ? Math.PI : 0),
+        });
+      });
+    });
+
+    const pivots = new Float32Array(position.count * 3);
+    const axes = new Float32Array(position.count * 3);
+    const weights = new Float32Array(position.count);
+    const phases = new Float32Array(position.count);
+    let influencedVertices = 0;
+
+    for (let index = 0; index < position.count; index += 1) {
+      const vertexX = position.getX(index);
+      const vertexY = position.getY(index);
+      const vertexZ = position.getZ(index);
+      const offset = index * 3;
+      axes[offset + lateralAxis] = 1;
+      const longitudinalCoordinate = longitudinalAxis === 0
+        ? vertexX
+        : longitudinalAxis === 1 ? vertexY : vertexZ;
+      const longitudinalPosition =
+        (longitudinalCoordinate - minimum[longitudinalAxis]) / longitudinalLength;
+      let nearestPair = 0;
+      let nearestStationDistance = Infinity;
+      for (let pair = 0; pair < stations.length; pair += 1) {
+        const stationDistance = Math.abs(longitudinalPosition - stations[pair]);
+        if (stationDistance < nearestStationDistance) {
+          nearestStationDistance = stationDistance;
+          nearestPair = pair;
+        }
+      }
+      if (nearestStationDistance > 0.14) continue;
+
+      let bestWeight = 0;
+      let bestBone = null;
+
+      for (let boneIndex = nearestPair * 2; boneIndex < nearestPair * 2 + 2; boneIndex += 1) {
+        const bone = bones[boneIndex];
+        const relativeX = vertexX - bone.root[0];
+        const relativeY = vertexY - bone.root[1];
+        const relativeZ = vertexZ - bone.root[2];
+        const projection = (
+          relativeX * bone.direction[0] +
+          relativeY * bone.direction[1] +
+          relativeZ * bone.direction[2]
+        ) / bone.lengthSquared;
+        if (projection < 0.18 || projection > 1.12) continue;
+
+        const alongBone = THREE.MathUtils.clamp(projection, 0, 1);
+        const differenceX = relativeX - bone.direction[0] * alongBone;
+        const differenceY = relativeY - bone.direction[1] * alongBone;
+        const differenceZ = relativeZ - bone.direction[2] * alongBone;
+        const distance = Math.sqrt(
+          differenceX * differenceX +
+          differenceY * differenceY +
+          differenceZ * differenceZ
+        );
+        const distanceWeight = 1 - THREE.MathUtils.smoothstep(distance, 5, 14);
+        const lengthWeight = THREE.MathUtils.smoothstep(projection, 0.4, 0.68);
+        const weight = distanceWeight * lengthWeight;
+
+        if (weight > bestWeight) {
+          bestWeight = weight;
+          bestBone = bone;
+        }
+      }
+
+      if (!bestBone || bestWeight < 0.02) continue;
+      pivots[offset] = bestBone.root[0];
+      pivots[offset + 1] = bestBone.root[1];
+      pivots[offset + 2] = bestBone.root[2];
+      weights[index] = bestWeight;
+      phases[index] = bestBone.phase;
+      influencedVertices += 1;
+    }
+
+    if (influencedVertices === 0) {
+      geometry.dispose();
+      console.warn(`No se pudieron asignar zonas de movimiento para las patas de "${mesh.name}".`);
+      return null;
+    }
+
+    geometry.setAttribute('aRigPivot', new THREE.BufferAttribute(pivots, 3));
+    geometry.setAttribute('aRigAxis', new THREE.BufferAttribute(axes, 3));
+    geometry.setAttribute('aRigWeight', new THREE.BufferAttribute(weights, 1));
+    geometry.setAttribute('aRigPhase', new THREE.BufferAttribute(phases, 1));
+    mesh.geometry = geometry;
+    mesh.frustumCulled = false;
+
+    const uniforms = {
+      uLegTime: { value: 0 },
+      uLegFrequency: { value: 1.25 },
+      uLegAmplitude: { value: 0.32 },
+      uLegLift: { value: ventralSpan * 0.045 },
+      uLegLiftAxis: {
+        value: new THREE.Vector3(
+          ventralAxis === 0 ? 1 : 0,
+          ventralAxis === 1 ? 1 : 0,
+          ventralAxis === 2 ? 1 : 0
+        ),
+      },
+    };
+    const commonShader = `
+      attribute vec3 aRigPivot;
+      attribute vec3 aRigAxis;
+      attribute float aRigWeight;
+      attribute float aRigPhase;
+      uniform float uLegTime;
+      uniform float uLegFrequency;
+      uniform float uLegAmplitude;
+      uniform float uLegLift;
+      uniform vec3 uLegLiftAxis;
+      vec3 rotateRigVector(vec3 vector, vec3 axis, float angle) {
+        float sine = sin(angle);
+        float cosine = cos(angle);
+        return vector * cosine + cross(axis, vector) * sine +
+          axis * dot(axis, vector) * (1.0 - cosine);
+      }
+    `;
+
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    materials.forEach((material) => {
+      if (!material || !material.isMeshStandardMaterial || material.userData.tardigradeLegRig) return;
+
+      const originalOnBeforeCompile = material.onBeforeCompile.bind(material);
+      const originalProgramCacheKey = material.customProgramCacheKey.bind(material);
+      material.onBeforeCompile = (shader, renderer) => {
+        originalOnBeforeCompile(shader, renderer);
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          `#include <common>\n${commonShader}`
+        );
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+          float normalLegAngle = sin(uLegTime * uLegFrequency + aRigPhase) *
+            uLegAmplitude * aRigWeight;
+          objectNormal = normalize(rotateRigVector(
+            objectNormal, normalize(aRigAxis), normalLegAngle
+          ));`
+        );
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float positionLegCycle = uLegTime * uLegFrequency + aRigPhase;
+          float positionLegAngle = sin(positionLegCycle) * uLegAmplitude * aRigWeight;
+          vec3 legRelativePosition = position - aRigPivot;
+          transformed += rotateRigVector(
+            legRelativePosition, normalize(aRigAxis), positionLegAngle
+          ) - legRelativePosition;
+          transformed += uLegLiftAxis *
+            (max(0.0, cos(positionLegCycle)) * uLegLift * aRigWeight);`
+        );
+      };
+      material.customProgramCacheKey = () =>
+        `${originalProgramCacheKey()}|tardigrade-procedural-leg-rig`;
+      material.userData.tardigradeLegRig = true;
+      material.needsUpdate = true;
+    });
+
+    return { uniforms };
   }
 
   function fitModel(gltf) {
@@ -166,6 +376,8 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       materials.forEach((material) => {
         if ('envMapIntensity' in material) material.envMapIntensity = Math.max(material.envMapIntensity, 0.8);
       });
+      const legRig = createProceduralLegRig(object);
+      if (legRig) proceduralLegRigs.push(legRig);
     });
 
     updateModelScale();
@@ -384,6 +596,12 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     const delta = Math.min(clock.getDelta(), 0.05);
     const time = clock.elapsedTime;
     const slowFactor = mobileViewport.matches ? 0.4 : reducedMotion.matches ? 0.65 : 1;
+    proceduralLegRigs.forEach(({ uniforms }) => {
+      uniforms.uLegTime.value = time;
+      uniforms.uLegFrequency.value = (mobileViewport.matches ? 0.55 : 1.25) *
+        (reducedMotion.matches ? 0.65 : 1);
+      uniforms.uLegAmplitude.value = mobileViewport.matches ? 0.24 : 0.32;
+    });
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-delta * 2.4));
     smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7 * slowFactor));
 
