@@ -8,10 +8,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   const modelUrl = canvas.dataset.model;
   const footerMode = canvas.dataset.mode === 'footer';
   const welcomeArrival = document.body.classList.contains('home-page') && !footerMode;
-  const pageStartedAt = performance.now();
-  const arrivalDelay = 7000;
+  const arrivalDelay = 4000;
   const arrivalDuration = 10000;
-  const welcomeMessageDelay = 5000;
+  const welcomeMessageTime = 10000;
   if (!modelUrl) {
     document.body.classList.add('no-tardigrade-model');
     console.error('Falta indicar el archivo GLB en data-model del canvas.');
@@ -590,12 +589,15 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   let touchDragOffsetX = 0;
   let touchDragOffsetY = 0;
   let mobileSwimTimer = 0;
-  let arrivalStartTimestamp = pageStartedAt + arrivalDelay;
+  let arrivalStartTimestamp = arrivalDelay;
   let arrivalStartY = 0;
   let arrivalVisibleAt = null;
   let arrivalComplete = !welcomeArrival;
   let welcomeBubbleShown = false;
   let tardigradeHidden = false;
+  let footerSwimActive = false;
+  let desktopPointerKnown = false;
+  let factBubbleWasOpenAtPress = false;
   let previousScrollY = window.scrollY;
 
   function updateScroll() {
@@ -628,6 +630,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     if (footerMode) return;
     setPointerFromClient(event.clientX, event.clientY);
     if (event.pointerType === 'touch') return;
+    desktopPointerKnown = true;
 
     if (dragPointerId === event.pointerId) {
       const deltaX = event.clientX - dragLastX;
@@ -660,12 +663,14 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   window.addEventListener('pointerdown', (event) => {
     if (footerMode) return;
+    factBubbleWasOpenAtPress = Boolean(factBubble && !factBubble.hidden);
     setPointerFromClient(event.clientX, event.clientY);
     if (event.pointerType === 'touch') return;
+    desktopPointerKnown = true;
 
     const target = event.target instanceof Element ? event.target : null;
     if (event.button !== 0 || (target && target.closest(
-      'a, button, input, textarea, select, .tardigrade-fact-bubble, main h1, main h2, main h3, main p, main li'
+      'a, button, input, textarea, select, .tardigrade-fact-bubble'
     ))) return;
     if (!isOverTardigrade(event.clientX, event.clientY)) return;
 
@@ -679,6 +684,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   window.addEventListener('touchstart', (event) => {
     if (footerMode) return;
+    factBubbleWasOpenAtPress = Boolean(factBubble && !factBubble.hidden);
     if (!mobileViewport.matches || activeTouchIdentifier !== null || !event.changedTouches.length) return;
     const touch = event.changedTouches[0];
     activeTouchIdentifier = touch.identifier;
@@ -931,6 +937,30 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       Math.abs(clientY - bounds.center.y) <= bounds.radiusY;
   }
 
+  if (footerMode) {
+    window.addEventListener('pointerdown', (event) => {
+      if (
+        !mobileViewport.matches ||
+        event.pointerType === 'touch' ||
+        event.button !== 0 ||
+        !isOverTardigrade(event.clientX, event.clientY)
+      ) return;
+
+      footerSwimActive = true;
+      mobileSwimTimer = 0;
+    });
+
+    window.addEventListener('touchstart', (event) => {
+      if (!mobileViewport.matches || !event.changedTouches.length) return;
+      const touch = event.changedTouches[0];
+      if (!isOverTardigrade(touch.clientX, touch.clientY)) return;
+
+      footerSwimActive = true;
+      mobileSwimTimer = 0;
+      event.preventDefault();
+    }, { passive: false });
+  }
+
   const tardigradeFacts = [
     {
       copy: '¿Sabías que algunos de nosotros también vivimos en Bogotá? Nos refugiamos en lugares húmedos, como los musgos y los líquenes.',
@@ -950,6 +980,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
   ];
   const factBubble = document.getElementById('tardigrade-fact-bubble');
   const factCopy = document.getElementById('tardigrade-fact-copy');
+  const factCount = document.getElementById('tardigrade-fact-count');
   const factHide = document.getElementById('tardigrade-fact-hide');
   const factClose = document.getElementById('tardigrade-fact-close');
   const hiddenTardigradeIcon = document.getElementById('tardigrade-hidden-icon');
@@ -958,6 +989,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
   function renderTardigradeFact() {
     factCopy.textContent = tardigradeFacts[currentFactIndex].copy;
+    if (factCount) {
+      factCount.textContent = `${currentFactIndex + 2}/${tardigradeFacts.length + 1}`;
+    }
   }
 
   function updateFactBubblePosition() {
@@ -1022,11 +1056,11 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     if (
       !factBubble ||
       !factCopy ||
-      !factHide ||
-      !factBubble.hidden
+      !factHide
     ) return;
 
     factCopy.textContent = 'Hola, soy Tardi, el tardígrado, aunque algunos me llaman oso de agua por mi forma de caminar. Estaré aquí acompañándote, pero puedes moverme cuando quieras. Si me das un toque, te contaré datos interesantes.';
+    if (factCount) factCount.textContent = `1/${tardigradeFacts.length + 1}`;
     welcomeBubbleOpen = true;
     factBubble.hidden = false;
     updateFactBubblePosition();
@@ -1063,9 +1097,12 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     document.addEventListener('click', (event) => {
       if (factBubble.hidden) return;
       const target = event.target instanceof Element ? event.target : null;
+      if (!factBubbleWasOpenAtPress) return;
       if (target && target.closest('#tardigrade-fact-hide, #tardigrade-fact-close')) return;
+      if (target && factBubble.contains(target)) return;
 
       closeFactBubble();
+      factBubbleWasOpenAtPress = false;
       if (!target || !factBubble.contains(target)) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -1101,22 +1138,27 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     const slowFactor = mobileViewport.matches ? 0.4 : reducedMotion.matches ? 0.65 : 1;
     proceduralLegRigs.forEach(({ uniforms }) => {
       uniforms.uLegTime.value = time;
-      uniforms.uLegFrequency.value = footerMode ? 0 : (mobileViewport.matches ? 2 : 2.8) *
+      uniforms.uLegFrequency.value = footerMode && !footerSwimActive
+        ? 0
+        : (mobileViewport.matches ? 2 : 2.8) *
         (reducedMotion.matches ? 0.8 : 1);
-      uniforms.uLegAmplitude.value = footerMode
+      uniforms.uLegAmplitude.value = footerMode && !footerSwimActive
         ? 0
         : reducedMotion.matches ? 0.24 : mobileViewport.matches ? 0.36 : 0.3;
     });
     smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-delta * 2.4));
     smoothPointer.lerp(pointer, 1 - Math.exp(-delta * 0.7 * slowFactor));
 
-    if (mixer && !footerMode) mixer.update(delta);
+    if (mixer && (!footerMode || footerSwimActive)) mixer.update(delta);
 
-    if (fittedModel && !footerMode) {
+    if (fittedModel && (!footerMode || footerSwimActive)) {
       const playBounds = getWorldViewportBounds(projectedModelRadius() + 0.08);
-      const pointerTargetX = playBounds.minX + (smoothPointer.x + 1) / 2 *
+      const trackingPointer = welcomeArrival && !mobileViewport.matches
+        ? pointer
+        : smoothPointer;
+      const pointerTargetX = playBounds.minX + (trackingPointer.x + 1) / 2 *
         (playBounds.maxX - playBounds.minX);
-      const pointerTargetY = playBounds.minY + (smoothPointer.y + 1) / 2 *
+      const pointerTargetY = playBounds.minY + (trackingPointer.y + 1) / 2 *
         (playBounds.maxY - playBounds.minY);
       const wasX = tardigrade.position.x;
       const wasY = tardigrade.position.y;
@@ -1127,8 +1169,9 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
           0,
           1
         );
-        const justArrived = arrivalProgress > 0 && arrivalVisibleAt === null;
-        tardigrade.visible = arrivalProgress > 0 && !tardigradeHidden;
+        const canArrive = mobileViewport.matches || desktopPointerKnown;
+        const justArrived = arrivalProgress > 0 && canArrive && arrivalVisibleAt === null;
+        tardigrade.visible = arrivalProgress > 0 && canArrive && !tardigradeHidden;
         if (justArrived) {
           arrivalVisibleAt = now;
         }
@@ -1137,23 +1180,23 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
         if (mobileViewport.matches) {
           tardigrade.position.x = 0;
           tardigrade.position.y = THREE.MathUtils.lerp(arrivalStartY, 0, easedProgress);
-        } else {
-          tardigrade.position.x = THREE.MathUtils.lerp(0, pointerTargetX, easedProgress);
-          tardigrade.position.y = THREE.MathUtils.lerp(
-            arrivalStartY,
-            pointerTargetY,
-            easedProgress
+        } else if (desktopPointerKnown) {
+          targetPosition.set(pointerTargetX, pointerTargetY, 0);
+          tardigrade.position.lerp(
+            targetPosition,
+            1 - Math.exp(-delta * 0.08)
           );
+          arrivalComplete = arrivalProgress >= 1;
         }
         if (
           !welcomeBubbleShown &&
           arrivalVisibleAt !== null &&
-          now - arrivalVisibleAt >= welcomeMessageDelay
+          now >= welcomeMessageTime
         ) {
           welcomeBubbleShown = true;
           openWelcomeBubble();
         }
-        if (arrivalProgress >= 1) {
+        if (mobileViewport.matches && arrivalProgress >= 1) {
           arrivalComplete = true;
           mobileSwimTarget.set(tardigrade.position.x, tardigrade.position.y);
           mobileSwimTimer = 0.8 + Math.random() * 1.2;
@@ -1211,7 +1254,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
             tardigrade.position.y += swimY / swimDistance * swimStep;
           }
         }
-      } else {
+      } else if (!welcomeArrival || arrivalComplete) {
         const desiredX = dragPointerId === null
           ? pointerTargetX
           : tardigrade.position.x;
@@ -1221,7 +1264,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
         targetPosition.set(desiredX, desiredY, 0);
         tardigrade.position.lerp(
           targetPosition,
-          1 - Math.exp(-delta * 0.42 * slowFactor)
+          1 - Math.exp(-delta * (welcomeArrival ? 0.08 : 0.42) * slowFactor)
         );
       }
 
@@ -1303,5 +1346,5 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     renderer.render(scene, camera);
   }
 
-  if (!footerMode) animate();
+  if (!footerMode || mobileViewport.matches) animate();
 })();
